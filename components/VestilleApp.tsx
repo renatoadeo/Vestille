@@ -4,10 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CATEGORIA,
   CORES,
-  DESEJOS_EXEMPLO,
   FILTROS,
   OCASIOES,
-  PECAS_EXEMPLO,
   SHAPES,
   TIPO_NOME,
   lojaUrl,
@@ -19,29 +17,12 @@ import {
   type Tipo,
 } from "@/lib/data";
 import { explicarLook, gerarLooks } from "@/lib/looks";
+import { supabase } from "@/lib/supabase";
+import { useAcervo, type LookSalvo } from "@/lib/useAcervo";
 import { Logo, Thumb } from "./Thumb";
 
 type Aba = "guarda-roupa" | "looks" | "adicionar" | "desejos";
 const ABAS: Aba[] = ["guarda-roupa", "looks", "adicionar", "desejos"];
-
-interface Estado {
-  pecas: Peca[];
-  desejos: Desejo[];
-  salvos: PecaNoLook[][];
-}
-
-const CHAVE = "vestille";
-
-function carregar(): Estado {
-  try {
-    const raw = localStorage.getItem(CHAVE);
-    if (raw) {
-      const d = JSON.parse(raw);
-      return { pecas: d.items ?? d.pecas ?? PECAS_EXEMPLO, desejos: d.wish ?? d.desejos ?? DESEJOS_EXEMPLO, salvos: d.saved ?? d.salvos ?? [] };
-    }
-  } catch {}
-  return { pecas: PECAS_EXEMPLO, desejos: DESEJOS_EXEMPLO, salvos: [] };
-}
 
 function reduzirFoto(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -65,15 +46,13 @@ function reduzirFoto(file: File): Promise<string> {
 }
 
 export default function VestilleApp() {
-  const [estado, setEstado] = useState<Estado>({ pecas: PECAS_EXEMPLO, desejos: DESEJOS_EXEMPLO, salvos: [] });
-  const [carregado, setCarregado] = useState(false);
+  const acervo = useAcervo();
   const [aba, setAba] = useState<Aba>("guarda-roupa");
   const [aviso, setAviso] = useState<string | null>(null);
   const [aberta, setAberta] = useState<Peca | null>(null);
+  const [contaAberta, setContaAberta] = useState(false);
 
   useEffect(() => {
-    setEstado(carregar());
-    setCarregado(true);
     const lerHash = () => {
       const h = location.hash.slice(1) as Aba;
       setAba(ABAS.includes(h) ? h : "guarda-roupa");
@@ -84,21 +63,19 @@ export default function VestilleApp() {
     return () => removeEventListener("hashchange", lerHash);
   }, []);
 
-  useEffect(() => {
-    if (!carregado) return;
-    try {
-      localStorage.setItem(CHAVE, JSON.stringify(estado));
-    } catch {}
-  }, [estado, carregado]);
-
   const avisar = useCallback((msg: string) => {
     setAviso(msg);
-    setTimeout(() => setAviso(null), 1900);
+    setTimeout(() => setAviso(null), 2200);
   }, []);
 
-  const ir = (a: Aba) => {
-    location.hash = a;
-  };
+  useEffect(() => {
+    if (acervo.erro) {
+      avisar(acervo.erro);
+      acervo.limparErro();
+    }
+  }, [acervo.erro, acervo, avisar]);
+
+  const logado = !!acervo.sessao;
 
   return (
     <>
@@ -111,22 +88,49 @@ export default function VestilleApp() {
               <small>MONTE SEU LOOK</small>
             </div>
           </div>
-          <span className="demo">Beta</span>
+          <button className="conta" onClick={() => setContaAberta(true)}>
+            {logado ? "Minha conta" : "Entrar"}
+          </button>
         </header>
+        {!logado && acervo.pronto && (
+          <p className="faixa">
+            Você está vendo peças de exemplo, salvas só neste aparelho.{" "}
+            <button className="link" onClick={() => setContaAberta(true)}>
+              Entre
+            </button>{" "}
+            para guardar seu guarda-roupa na nuvem.
+          </p>
+        )}
         <main>
-          {aba === "guarda-roupa" && <GuardaRoupa pecas={estado.pecas} abrir={setAberta} />}
-          {aba === "looks" && <Looks estado={estado} setEstado={setEstado} avisar={avisar} />}
-          {aba === "adicionar" && (
-            <Adicionar
-              salvar={(novas) => {
-                setEstado((e) => ({ ...e, pecas: [...novas, ...e.pecas] }));
-                avisar(novas.length === 1 ? "Peça salva" : `${novas.length} peças importadas`);
-                ir("guarda-roupa");
-              }}
-            />
-          )}
-          {aba === "desejos" && (
-            <Desejos desejos={estado.desejos} remover={(id) => setEstado((e) => ({ ...e, desejos: e.desejos.filter((d) => d.id !== id) }))} />
+          {!acervo.pronto ? (
+            <p className="empty">Carregando seu guarda-roupa…</p>
+          ) : (
+            <>
+              {aba === "guarda-roupa" && <GuardaRoupa pecas={acervo.pecas} abrir={setAberta} />}
+              {aba === "looks" && (
+                <Looks
+                  pecas={acervo.pecas}
+                  desejos={acervo.desejos}
+                  salvos={acervo.salvos}
+                  salvar={(l, o) => {
+                    acervo.salvarLook(l, o);
+                    avisar("Look salvo");
+                  }}
+                  remover={acervo.removerLook}
+                  avisar={avisar}
+                />
+              )}
+              {aba === "adicionar" && (
+                <Adicionar
+                  salvar={(novas) => {
+                    acervo.adicionarPecas(novas);
+                    avisar(novas.length === 1 ? "Peça salva" : `${novas.length} peças importadas`);
+                    location.hash = "guarda-roupa";
+                  }}
+                />
+              )}
+              {aba === "desejos" && <Desejos desejos={acervo.desejos} remover={acervo.removerDesejo} />}
+            </>
           )}
         </main>
       </div>
@@ -159,20 +163,22 @@ export default function VestilleApp() {
           peca={aberta}
           fechar={() => setAberta(null)}
           remover={() => {
-            setEstado((e) => ({ ...e, pecas: e.pecas.filter((p) => p.id !== aberta.id) }));
+            acervo.removerPeca(aberta);
             setAberta(null);
             avisar("Peça removida");
           }}
           desejar={(loja, preco) => {
-            setEstado((e) => ({
-              ...e,
-              desejos: [...e.desejos, { ...aberta, foto: undefined, id: Date.now(), loja, preco, nome: `${aberta.nome} (similar)` }],
-            }));
+            acervo.adicionarDesejo({ ...aberta, loja, preco, nome: `${aberta.nome} (similar)` });
             avisar("Adicionada à lista de desejos");
           }}
         />
       )}
-      {aviso && <div className="toast" role="status">{aviso}</div>}
+      {contaAberta && <Conta email={acervo.sessao?.user.email} fechar={() => setContaAberta(false)} />}
+      {aviso && (
+        <div className="toast" role="status">
+          {aviso}
+        </div>
+      )}
     </>
   );
 }
@@ -188,10 +194,88 @@ function NavLink({ aba, atual, rotulo, children }: { aba: Aba; atual: Aba; rotul
   );
 }
 
+/* ---------------- Conta ---------------- */
+function Conta({ email, fechar }: { email?: string; fechar: () => void }) {
+  const [valor, setValor] = useState("");
+  const [estado, setEstado] = useState<"form" | "enviando" | "enviado" | "erro">("form");
+
+  const entrar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEstado("enviando");
+    const { error } = await supabase.auth.signInWithOtp({
+      email: valor.trim(),
+      options: { emailRedirectTo: location.origin },
+    });
+    setEstado(error ? "erro" : "enviado");
+  };
+
+  return (
+    <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && fechar()}>
+      <div className="sheet" role="dialog" aria-label="Conta">
+        {email ? (
+          <>
+            <h2>Minha conta</h2>
+            <p className="lead">Conectado como {email}. Seu guarda-roupa fica salvo na nuvem.</p>
+            <div className="row">
+              <button
+                className="btn ghost"
+                onClick={async () => {
+                  await supabase.auth.signOut();
+                  fechar();
+                }}
+              >
+                Sair
+              </button>
+              <button className="btn" onClick={fechar}>
+                Fechar
+              </button>
+            </div>
+          </>
+        ) : estado === "enviado" ? (
+          <>
+            <h2>Confira seu e-mail</h2>
+            <p className="lead">Enviamos um link de acesso para {valor}. Abra o link neste aparelho para entrar.</p>
+            <button className="btn" onClick={fechar}>
+              Ok
+            </button>
+          </>
+        ) : (
+          <form onSubmit={entrar}>
+            <h2>Entrar na Vestille</h2>
+            <p className="lead">Sem senha: mandamos um link de acesso para o seu e-mail.</p>
+            <label className="f full">
+              E-mail
+              <input id="email" type="email" required autoComplete="email" value={valor} onChange={(e) => setValor(e.target.value)} />
+            </label>
+            {estado === "erro" && <p className="erro">Não foi possível enviar o link. Confira o e-mail e tente de novo em alguns minutos.</p>}
+            <div className="row" style={{ marginTop: 14 }}>
+              <button className="btn" type="submit" disabled={estado === "enviando"}>
+                {estado === "enviando" ? "Enviando…" : "Enviar link"}
+              </button>
+              <button className="btn ghost" type="button" onClick={fechar}>
+                Cancelar
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ---------------- Guarda-roupa ---------------- */
 function GuardaRoupa({ pecas, abrir }: { pecas: Peca[]; abrir: (p: Peca) => void }) {
   const [filtro, setFiltro] = useState("Tudo");
   const lista = pecas.filter((p) => filtro === "Tudo" || CATEGORIA[p.tipo] === filtro);
+  if (!pecas.length)
+    return (
+      <>
+        <h1>Seu guarda-roupa</h1>
+        <p className="empty">
+          Ainda não há peças aqui. <a href="#adicionar">Adicione a primeira</a> com uma foto.
+        </p>
+      </>
+    );
   return (
     <>
       <h1>Seu guarda-roupa</h1>
@@ -219,26 +303,29 @@ function GuardaRoupa({ pecas, abrir }: { pecas: Peca[]; abrir: (p: Peca) => void
       ) : (
         <p className="empty">Nenhuma peça nesse filtro ainda.</p>
       )}
-      <p className="note">As peças de exemplo podem ser removidas. As que você adicionar ficam salvas neste aparelho.</p>
     </>
   );
 }
 
 /* ---------------- Looks ---------------- */
 function Looks({
-  estado,
-  setEstado,
+  pecas,
+  desejos,
+  salvos,
+  salvar,
+  remover,
   avisar,
 }: {
-  estado: Estado;
-  setEstado: React.Dispatch<React.SetStateAction<Estado>>;
+  pecas: Peca[];
+  desejos: Desejo[];
+  salvos: LookSalvo[];
+  salvar: (l: PecaNoLook[], o: Ocasiao) => void;
+  remover: (id: string) => void;
   avisar: (m: string) => void;
 }) {
   const [ocasiao, setOcasiao] = useState<Ocasiao>("Dia a dia");
-  const pool = useMemo<PecaNoLook[]>(
-    () => [...estado.pecas, ...estado.desejos.map((d) => ({ ...d, falta: true }))],
-    [estado.pecas, estado.desejos],
-  );
+  const pool = useMemo<PecaNoLook[]>(() => [...pecas, ...desejos.map((d) => ({ ...d, falta: true }))], [pecas, desejos]);
+  const porId = useMemo(() => new Map(pecas.map((p) => [p.id, p])), [pecas]);
   const [looks, setLooks] = useState<PecaNoLook[][]>([]);
   useEffect(() => setLooks(gerarLooks(pool, ocasiao)), [pool, ocasiao]);
 
@@ -259,9 +346,8 @@ function Looks({
             <button
               className="btn small"
               onClick={() => {
-                setEstado((e) => ({ ...e, salvos: [l, ...e.salvos] }));
+                salvar(l, ocasiao);
                 setLooks((ls) => ls.filter((_, k) => k !== i));
-                avisar("Look salvo");
               }}
             >
               Salvar look
@@ -287,10 +373,10 @@ function Looks({
       </div>
 
       <h2 className="sec">Looks salvos</h2>
-      {estado.salvos.length ? (
-        estado.salvos.map((l, i) => (
-          <CartaoLook key={i} pecas={l} ocasiao={ocasiao}>
-            <button className="btn small ghost" onClick={() => setEstado((e) => ({ ...e, salvos: e.salvos.filter((_, k) => k !== i) }))}>
+      {salvos.length ? (
+        salvos.map((l) => (
+          <CartaoLook key={l.id} pecas={l.pecas.map((p) => ({ ...p, foto: porId.get(p.id)?.foto }))} ocasiao={ocasiao}>
+            <button className="btn small ghost" onClick={() => remover(l.id)}>
               Remover
             </button>
           </CartaoLook>
@@ -326,7 +412,7 @@ function CartaoLook({ pecas, ocasiao, children }: { pecas: PecaNoLook[]; ocasiao
 }
 
 /* ---------------- Adicionar ---------------- */
-function Adicionar({ salvar }: { salvar: (p: Peca[]) => void }) {
+function Adicionar({ salvar }: { salvar: (p: Omit<Peca, "id">[]) => void }) {
   const [rascunho, setRascunho] = useState<Peca | null>(null);
   const [analisando, setAnalisando] = useState(false);
   const [lendoPrint, setLendoPrint] = useState(false);
@@ -334,7 +420,7 @@ function Adicionar({ salvar }: { salvar: (p: Peca[]) => void }) {
   const aoEscolherFoto = async (file?: File) => {
     if (!file) return;
     const foto = await reduzirFoto(file);
-    setRascunho({ id: Date.now(), foto, nome: "Nova peça", tipo: "camiseta", cor: "preto", occ: ["Dia a dia"] });
+    setRascunho({ id: "rascunho", foto, nome: "Nova peça", tipo: "camiseta", cor: "preto", occ: ["Dia a dia"] });
     setAnalisando(true);
     // TODO: trocar pela análise real com IA (fase 1b)
     setTimeout(() => setAnalisando(false), 1200);
@@ -395,7 +481,10 @@ function Adicionar({ salvar }: { salvar: (p: Peca[]) => void }) {
           </label>
         </div>
         <div className="row">
-          <button className="btn" onClick={() => salvar([{ ...rascunho, nome: rascunho.nome || "Peça" }])}>
+          <button className="btn" onClick={() => {
+            const { id: _id, ...dados } = rascunho;
+            salvar([{ ...dados, nome: dados.nome || "Peça" }]);
+          }}>
             Salvar no guarda-roupa
           </button>
           <button className="btn ghost" onClick={() => setRascunho(null)}>
@@ -440,11 +529,10 @@ function Adicionar({ salvar }: { salvar: (p: Peca[]) => void }) {
             setLendoPrint(true);
             // TODO: leitura real do print com IA (fase 1b). Hoje importa peças de exemplo.
             setTimeout(() => {
-              const agora = Date.now();
               salvar([
-                { id: agora, nome: "Blusa canelada", tipo: "camiseta", cor: "preto", occ: ["Dia a dia", "Trabalho"] },
-                { id: agora + 1, nome: "Calça wide leg", tipo: "calca", cor: "bege", occ: ["Trabalho"] },
-                { id: agora + 2, nome: "Tênis casual", tipo: "calcado", cor: "preto", occ: ["Dia a dia"] },
+                { nome: "Blusa canelada", tipo: "camiseta", cor: "preto", occ: ["Dia a dia", "Trabalho"] },
+                { nome: "Calça wide leg", tipo: "calca", cor: "bege", occ: ["Trabalho"] },
+                { nome: "Tênis casual", tipo: "calcado", cor: "preto", occ: ["Dia a dia"] },
               ]);
             }, 1400);
           }}
@@ -469,7 +557,7 @@ function Adicionar({ salvar }: { salvar: (p: Peca[]) => void }) {
 }
 
 /* ---------------- Desejos ---------------- */
-function Desejos({ desejos, remover }: { desejos: Desejo[]; remover: (id: number) => void }) {
+function Desejos({ desejos, remover }: { desejos: Desejo[]; remover: (id: string) => void }) {
   return (
     <>
       <h1>Lista de desejos</h1>
