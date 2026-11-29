@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   CATEGORIAS,
   CORES,
@@ -18,20 +18,16 @@ import {
   type Estacao,
   type Loja,
   type NovaPeca,
-  type Ocasiao,
   type Padrao,
   type Peca,
-  type PecaNoLook,
-  type RegraUsuaria,
   type Status,
 } from "@/lib/data";
-import { explicarLook, gerarLooks, pecasDoLook } from "@/lib/looks";
-import type { Look } from "@/lib/motor";
 import { REGRAS_EXEMPLO } from "@/lib/regrasExemplo";
 import { supabase } from "@/lib/supabase";
-import { useAcervo, type LookSalvo } from "@/lib/useAcervo";
+import { useAcervo } from "@/lib/useAcervo";
 import { Logo, Thumb } from "./Thumb";
 import { Assinatura } from "./RegistrarSW";
+import { Montar } from "./Montar";
 
 type Aba = "guarda-roupa" | "looks" | "adicionar" | "desejos";
 const ABAS: Aba[] = ["guarda-roupa", "looks", "adicionar", "desejos"];
@@ -62,6 +58,7 @@ export default function VestilleApp() {
   const [aba, setAba] = useState<Aba>("guarda-roupa");
   const [aviso, setAviso] = useState<string | null>(null);
   const [aberta, setAberta] = useState<Peca | null>(null);
+  const [foco, setFoco] = useState<Peca | null>(null);
   const [contaAberta, setContaAberta] = useState(false);
 
   useEffect(() => {
@@ -120,15 +117,14 @@ export default function VestilleApp() {
             <>
               {aba === "guarda-roupa" && <GuardaRoupa pecas={acervo.pecas} abrir={setAberta} />}
               {aba === "looks" && (
-                <Looks
+                <Montar
+                  foco={foco}
+                  limparFoco={() => setFoco(null)}
                   pecas={acervo.pecas}
                   desejos={acervo.desejos}
                   salvos={acervo.salvos}
                   regras={logado ? acervo.regras : REGRAS_EXEMPLO}
-                  salvar={(l, o) => {
-                    acervo.salvarLook(l, o);
-                    avisar("Look salvo");
-                  }}
+                  salvar={acervo.salvarLook}
                   remover={acervo.removerLook}
                   avisar={avisar}
                 />
@@ -176,6 +172,11 @@ export default function VestilleApp() {
         <DetalhePeca
           peca={aberta}
           fechar={() => setAberta(null)}
+          verLooks={() => {
+            setFoco(aberta);
+            setAberta(null);
+            location.hash = "looks";
+          }}
           remover={() => {
             acervo.removerPeca(aberta);
             setAberta(null);
@@ -294,7 +295,7 @@ function GuardaRoupa({ pecas, abrir }: { pecas: Peca[]; abrir: (p: Peca) => void
   return (
     <>
       <h1>Seu guarda-roupa</h1>
-      <p className="lead">Toque numa peça para ver detalhes e onde comprar parecidas.</p>
+      <p className="lead">Toque numa peça para ver os looks com ela e onde comprar parecidas.</p>
       <div className="chips" role="group" aria-label="Filtrar">
         {FILTROS.map((f) => (
           <button key={f} className="chip" aria-pressed={filtro === f} onClick={() => setFiltro(f)}>
@@ -319,121 +320,6 @@ function GuardaRoupa({ pecas, abrir }: { pecas: Peca[]; abrir: (p: Peca) => void
         <p className="empty">Nenhuma peça nesse filtro ainda.</p>
       )}
     </>
-  );
-}
-
-/* ---------------- Looks ---------------- */
-function Looks({
-  pecas,
-  desejos,
-  salvos,
-  regras,
-  salvar,
-  remover,
-  avisar,
-}: {
-  pecas: Peca[];
-  desejos: Desejo[];
-  salvos: LookSalvo[];
-  regras: RegraUsuaria[];
-  salvar: (l: PecaNoLook[], o: Ocasiao) => void;
-  remover: (id: string) => void;
-  avisar: (m: string) => void;
-}) {
-  const [ocasiao, setOcasiao] = useState<Ocasiao>("Dia a dia");
-  const pool = useMemo<PecaNoLook[]>(() => [...pecas, ...desejos.map((d) => ({ ...d, falta: true }))], [pecas, desejos]);
-  const porId = useMemo(() => new Map(pecas.map((p) => [p.id, p])), [pecas]);
-  const [looks, setLooks] = useState<Look[]>([]);
-  useEffect(() => setLooks(gerarLooks(pool, ocasiao, regras)), [pool, ocasiao, regras]);
-
-  return (
-    <>
-      <h1>Looks para hoje</h1>
-      <p className="lead">Escolha a ocasião. As sugestões misturam o que você tem com o que está na sua lista de desejos.</p>
-      <div className="chips" role="group" aria-label="Ocasião">
-        {OCASIOES.map((o) => (
-          <button key={o} className="chip" aria-pressed={ocasiao === o} onClick={() => setOcasiao(o)}>
-            {o}
-          </button>
-        ))}
-      </div>
-      {looks.length ? (
-        looks.map((l, i) => (
-          <CartaoLook key={pecasDoLook(l).map((p) => p.id).join("-")} pecas={pecasDoLook(l)} texto={explicarLook(l)} tags={l.ocasioes}>
-            <button
-              className="btn small"
-              onClick={() => {
-                salvar(pecasDoLook(l), ocasiao);
-                setLooks((ls) => ls.filter((_, k) => k !== i));
-              }}
-            >
-              Salvar look
-            </button>
-            <button
-              className="btn small ghost"
-              onClick={() => {
-                setLooks((ls) => ls.filter((_, k) => k !== i));
-                avisar("Ok, vamos sugerir outros");
-              }}
-            >
-              Não curti
-            </button>
-          </CartaoLook>
-        ))
-      ) : (
-        <p className="empty">Faltam peças para montar um look nessa ocasião. Adicione mais roupas.</p>
-      )}
-      <div className="row">
-        <button className="btn ghost" onClick={() => setLooks(gerarLooks(pool, ocasiao, regras))}>
-          Gerar outros looks
-        </button>
-      </div>
-
-      <h2 className="sec">Looks salvos</h2>
-      {salvos.length ? (
-        salvos.map((l) => (
-          <CartaoLook key={l.id} pecas={l.pecas.map((p) => ({ ...p, foto: porId.get(p.id)?.foto }))}>
-            <button className="btn small ghost" onClick={() => remover(l.id)}>
-              Remover
-            </button>
-          </CartaoLook>
-        ))
-      ) : (
-        <p className="note">Os looks que você salvar aparecem aqui.</p>
-      )}
-    </>
-  );
-}
-
-function CartaoLook({ pecas, texto, tags, children }: { pecas: PecaNoLook[]; texto?: string; tags?: Ocasiao[]; children: React.ReactNode }) {
-  return (
-    <div className="look">
-      <div className="collage">
-        {pecas.map((p) => (
-          <Thumb key={p.id} peca={p}>
-            {p.falta && <span className="missing">falta comprar</span>}
-          </Thumb>
-        ))}
-      </div>
-      {texto && <p className="why">{texto}</p>}
-      {!!tags?.length && (
-        <div className="tags">
-          {tags.map((t) => (
-            <span key={t} className="tag">
-              {t}
-            </span>
-          ))}
-        </div>
-      )}
-      <div className="row">
-        {children}
-        {pecas.some((p) => p.falta) && (
-          <a className="btn small ghost" href="#desejos">
-            Ver onde comprar
-          </a>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -690,11 +576,13 @@ function Desejos({ desejos, remover }: { desejos: Desejo[]; remover: (id: string
 function DetalhePeca({
   peca,
   fechar,
+  verLooks,
   remover,
   desejar,
 }: {
   peca: Peca;
   fechar: () => void;
+  verLooks: () => void;
   remover: () => void;
   desejar: (loja: Loja, preco: string) => void;
 }) {
@@ -718,8 +606,11 @@ function DetalhePeca({
           {peca.status === "a caminho" && " · a caminho"}
         </p>
         <div className="row">
+          <button className="btn" onClick={verLooks}>
+            Looks com esta peça
+          </button>
           <button
-            className="btn"
+            className="btn ghost"
             onClick={() => {
               setEstadoBusca("buscando");
               // TODO: busca real nas APIs de afiliados (Shopee/Mercado Livre)

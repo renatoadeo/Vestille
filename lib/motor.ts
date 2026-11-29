@@ -116,7 +116,7 @@ export const REGRAS_UNIVERSAIS: Regra[] = [
       ? "Peça de cima e de baixo no mesmo tom ficam pesadas. Troque uma delas."
       : null,
   (l) =>
-    l.bl && l.top && l.bot && [l.top, l.bot, l.bl].every((p) => p.cor === "preto")
+    l.bl && l.top && l.bot && [l.top, l.bot, l.bl].every((p) => p.cor === "preto" && !estampada(p))
       ? "Tudo preto sem cor perde o efeito. Use uma blusa de cor."
       : null,
   (l) =>
@@ -205,6 +205,7 @@ function pontuarSapato(l: Palco, s: Peca, ocasiao?: Ocasiao): number {
   if (neutra(s)) pts += 1;
   if (l.bl && sapatoFechado(s) && !sapatoCasual(s)) pts += 3;
   if (formal && sapatoSocial(s)) pts += 1;
+  if (l.bl && /scarpin|slingback/.test(sub(s))) pts += 1;
   if (formal && sapatoCasual(s)) pts -= 4;
   if (eJeans(l.bot) && /mocassim|sapatilha|bota|coturno/.test(sub(s))) pts += 2;
   if (eUniforme(l.top) && /mocassim|sapatilha/.test(sub(s))) pts += 3;
