@@ -330,3 +330,32 @@ nav.abas a[aria-current="page"] span{border-bottom-color:var(--ink)}
 .checklist label.feito span{text-decoration:line-through;color:var(--muted)}
 @media (min-width:960px){.lookbook.semana{grid-template-columns:repeat(4,minmax(0,1fr))}.checklist{max-width:620px}}
 .semana-nota{margin:10px 0 22px}
+
+/* Raio-X do closet */
+.rx-numeros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:26px 0 8px}
+.rx-numeros div{padding:16px 8px 14px;text-align:center}
+.rx-numeros div+div{border-left:1px solid var(--line)}
+.rx-numeros b{display:block;font-family:var(--display);font-size:38px;font-weight:500;line-height:1}
+.rx-numeros span{display:block;margin-top:6px;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rx-paleta{display:flex;height:46px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);margin-bottom:14px}
+.rx-paleta span{min-width:3px}
+.rx-paleta span+span{border-left:1px solid color-mix(in srgb,var(--paper) 60%,transparent)}
+.rx-cores{list-style:none;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+.rx-cores li{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0}
+.rx-cores i{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);flex:none}
+.rx-cores span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rx-cores small,.rx-lista small,.rx-ocasioes small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.rx-lista{list-style:none;padding:0;margin:0}
+.rx-lista button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:var(--ink);font:inherit}
+.rx-lista .thumb{width:48px;flex:none}
+.rx-pos{font-family:var(--display);font-style:italic;font-size:22px;color:var(--accent);width:28px;flex:none}
+.rx-nome{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;font-size:14px}
+.rx-barra{display:block;height:3px;background:var(--line);border-radius:2px;overflow:hidden;flex:1}
+.rx-barra span{display:block;height:100%;background:var(--ink)}
+.rx-sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);margin:18px 0 4px;font-weight:500}
+.rx-ocasioes{list-style:none;padding:0;margin:0 0 12px}
+.rx-ocasioes li{display:grid;grid-template-columns:128px 1fr 34px;align-items:center;gap:12px;padding:8px 0;font-size:13px}
+.rx-ocasioes small{text-align:right}
+.rx-ocasioes li.zero span:first-child{color:var(--evite)}
+@media (min-width:960px){.rx-numeros{max-width:760px}.rx-cores{grid-template-columns:repeat(4,minmax(0,1fr))}.rx-lista,.rx-ocasioes,.rx-paleta{max-width:760px}}
+.rx-curinga{margin-top:14px}
