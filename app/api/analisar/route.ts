@@ -19,9 +19,10 @@ const MAX_BYTES = 5 * 1024 * 1024;
    gemini-2.5-flash deixou de aceitar chaves novas em 2026. GEMINI_MODEL (opcional) entra na frente da lista. */
 const MODELOS = [
   ...(process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : []),
+  // O "lite" responde em poucos segundos; os maiores andam lotados ou lentos no plano gratuito.
+  "gemini-flash-lite-latest",
   "gemini-flash-latest",
   "gemini-3.8-flash",
-  "gemini-flash-lite-latest",
 ].filter((m, i, a) => a.indexOf(m) === i);
 const urlDo = (modelo: string) => `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
 /** Respostas em que vale tentar o próximo modelo. */
