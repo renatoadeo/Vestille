@@ -12,7 +12,6 @@
     "predev": "node scripts/copiar-mediapipe.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
     "@mediapipe/tasks-vision": "^0.10.14",
     "@supabase/supabase-js": "^2.57.4",
     "next": "15.5.29",

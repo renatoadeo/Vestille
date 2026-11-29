@@ -1,7 +1,7 @@
 /* Lê uma foto de peça ou o print de um pedido e devolve as peças com os atributos do Vestille.
-   Só para quem está logado (o token do Supabase vem no cabeçalho Authorization), para não gastar a API à toa.
-   A chave fica só no servidor: variável ANTHROPIC_API_KEY na Vercel. */
-import Anthropic from "@anthropic-ai/sdk";
+   Usa o Google Gemini (gemini-2.5-flash, plano gratuito do AI Studio) pela API REST.
+   Só para quem está logado (o token do Supabase vem no cabeçalho Authorization), para não gastar a cota à toa.
+   A chave fica só no servidor: variável GEMINI_API_KEY na Vercel. */
 import { createClient } from "@supabase/supabase-js";
 import { CATEGORIAS, CORES, ESTACOES, OCASIOES, PADROES, SLOT_DA_CATEGORIA, SUBCATEGORIAS, type NovaPeca } from "@/lib/data";
 
@@ -15,30 +15,33 @@ const TIPOS_IMAGEM = ["image/jpeg", "image/png", "image/webp", "image/gif"] as c
 type TipoImagem = (typeof TIPOS_IMAGEM)[number];
 const MAX_BYTES = 5 * 1024 * 1024;
 
+const MODELO = "gemini-2.5-flash";
+const URL_GEMINI = `https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent`;
+
+/** Formato da resposta no padrão de "responseSchema" do Gemini. */
 const ESQUEMA = {
-  type: "object",
-  additionalProperties: false,
+  type: "OBJECT",
   required: ["pecas"],
   properties: {
     pecas: {
-      type: "array",
+      type: "ARRAY",
       items: {
-        type: "object",
-        additionalProperties: false,
+        type: "OBJECT",
         required: ["nome", "categoria", "subcategoria", "cor", "padrao", "estacao", "ocasioes"],
+        propertyOrdering: ["nome", "categoria", "subcategoria", "cor", "padrao", "estacao", "ocasioes"],
         properties: {
-          nome: { type: "string", description: "Nome curto em português, ex.: 'Camisa de linho bege'." },
-          categoria: { type: "string", enum: CATEGORIAS },
-          subcategoria: { type: "string", description: "Tipo da peça em português minúsculo, de preferência um dos exemplos dados." },
-          cor: { type: "string", enum: Object.keys(CORES) },
-          padrao: { type: "string", enum: PADROES },
-          estacao: { type: "string", enum: ESTACOES },
-          ocasioes: { type: "array", items: { type: "string", enum: OCASIOES } },
+          nome: { type: "STRING", description: "Nome curto em português, ex.: 'Camisa de linho bege'." },
+          categoria: { type: "STRING", enum: CATEGORIAS },
+          subcategoria: { type: "STRING", description: "Tipo da peça em português minúsculo, de preferência um dos exemplos dados." },
+          cor: { type: "STRING", enum: Object.keys(CORES) },
+          padrao: { type: "STRING", enum: PADROES },
+          estacao: { type: "STRING", enum: ESTACOES },
+          ocasioes: { type: "ARRAY", items: { type: "STRING", enum: OCASIOES } },
         },
       },
     },
   },
-} as const;
+};
 
 function instrucoes(modo: "peca" | "print") {
   const subs = CATEGORIAS.map((c) => `- ${c}: ${SUBCATEGORIAS[c].join(", ")}`).join("\n");
@@ -58,8 +61,32 @@ ${subs}
 - Se não houver nenhuma roupa ou sapato na imagem, devolva a lista vazia.`;
 }
 
+type RespostaGemini = {
+  candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
+  promptFeedback?: { blockReason?: string };
+  error?: { code?: number; message?: string; status?: string };
+};
+
+/** Confere os valores devolvidos contra as listas do app (o Gemini às vezes foge do enum). */
+function limpar(p: Record<string, unknown>): Omit<NovaPeca, "tipo_slot" | "status"> | null {
+  const categoria = CATEGORIAS.find((c) => c === p.categoria);
+  if (!categoria) return null;
+  const txt = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const cor = txt(p.cor).toLowerCase();
+  return {
+    nome: txt(p.nome) || "Nova peça",
+    categoria,
+    subcategoria: txt(p.subcategoria).toLowerCase() || SUBCATEGORIAS[categoria][0],
+    cor: cor in CORES ? cor : "preto",
+    padrao: PADROES.find((x) => x === p.padrao) ?? "liso",
+    estacao: ESTACOES.find((x) => x === p.estacao) ?? "todas",
+    ocasioes: Array.isArray(p.ocasioes) ? OCASIOES.filter((o) => (p.ocasioes as unknown[]).includes(o)) : [],
+  };
+}
+
 export async function POST(req: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) {
+  const chave = process.env.GEMINI_API_KEY;
+  if (!chave) {
     return Response.json({ erro: "A leitura por IA ainda não foi ativada." }, { status: 503 });
   }
 
@@ -79,45 +106,60 @@ export async function POST(req: Request) {
   if (!m || !TIPOS_IMAGEM.includes(m[1] as TipoImagem)) return Response.json({ erro: "Imagem inválida." }, { status: 400 });
   if ((m[2].length * 3) / 4 > MAX_BYTES) return Response.json({ erro: "Imagem grande demais." }, { status: 413 });
 
-  const client = new Anthropic();
+  let resposta: Response;
   try {
-    const resposta = await client.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } },
-      system: instrucoes(modo),
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "image", source: { type: "base64", media_type: m[1] as TipoImagem, data: m[2] } },
-            { type: "text", text: modo === "print" ? "Quais peças foram compradas neste pedido?" : "Que peça é esta?" },
-          ],
+    resposta = await fetch(URL_GEMINI, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: instrucoes(modo) }] },
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { inlineData: { mimeType: m[1], data: m[2] } },
+              { text: modo === "print" ? "Quais peças foram compradas neste pedido?" : "Que peça é esta?" },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: "application/json",
+          responseSchema: ESQUEMA,
+          thinkingConfig: { thinkingBudget: 0 },
         },
-      ],
+      }),
+      signal: AbortSignal.timeout(50_000),
     });
+  } catch {
+    return Response.json({ erro: "A IA demorou demais. Tente de novo." }, { status: 504 });
+  }
 
-    if (resposta.stop_reason === "refusal") return Response.json({ erro: "A IA não conseguiu ler esta imagem." }, { status: 422 });
-    const texto = resposta.content.find((b) => b.type === "text");
-    if (!texto || texto.type !== "text") return Response.json({ erro: "A IA não respondeu." }, { status: 502 });
+  const dados = (await resposta.json().catch(() => ({}))) as RespostaGemini;
+  if (!resposta.ok) {
+    console.error("analisar: erro do Gemini", resposta.status, dados.error?.status, dados.error?.message);
+    if (resposta.status === 429) return Response.json({ erro: "Limite gratuito da IA atingido. Tente em um minuto." }, { status: 429 });
+    return Response.json({ erro: "A IA está indisponível agora." }, { status: 502 });
+  }
+  if (dados.promptFeedback?.blockReason) return Response.json({ erro: "A IA não conseguiu ler esta imagem." }, { status: 422 });
 
-    const lidas = (JSON.parse(texto.text) as { pecas: Omit<NovaPeca, "tipo_slot" | "status">[] }).pecas;
-    const pecas: NovaPeca[] = lidas.map((p) => ({
+  const texto = dados.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  let lidas: Record<string, unknown>[];
+  try {
+    lidas = (JSON.parse(texto) as { pecas?: Record<string, unknown>[] }).pecas ?? [];
+  } catch {
+    console.error("analisar: resposta fora do formato", dados.candidates?.[0]?.finishReason, texto.slice(0, 200));
+    return Response.json({ erro: "A IA respondeu num formato inesperado." }, { status: 502 });
+  }
+
+  const pecas: NovaPeca[] = lidas
+    .map(limpar)
+    .filter((p): p is Omit<NovaPeca, "tipo_slot" | "status"> => !!p)
+    .map((p) => ({
       ...p,
       ocasioes: p.ocasioes.length ? p.ocasioes : ["Dia a dia"],
       tipo_slot: SLOT_DA_CATEGORIA[p.categoria],
       status: modo === "print" ? "a caminho" : "no guarda-roupa",
     }));
-    return Response.json({ pecas });
-  } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) return Response.json({ erro: "Muitas leituras agora. Tente em um minuto." }, { status: 429 });
-    if (e instanceof Anthropic.APIError) {
-      console.error("analisar: erro da API", e.status, e.message);
-      return Response.json({ erro: "A IA está indisponível agora." }, { status: 502 });
-    }
-    if (e instanceof SyntaxError) return Response.json({ erro: "A IA respondeu num formato inesperado." }, { status: 502 });
-    throw e;
-  }
+  return Response.json({ pecas });
 }
