@@ -16,13 +16,17 @@ import { Logo, LogoCompleto, Thumb } from "./Thumb";
 import { Assinatura } from "./RegistrarSW";
 import { Montar } from "./Montar";
 import { Adicionar } from "./Adicionar";
+import { Planejar } from "./Planejar";
 
 type Aba = "guarda-roupa" | "looks" | "adicionar" | "desejos";
 const ABAS: Aba[] = ["guarda-roupa", "looks", "adicionar", "desejos"];
+/** Dentro de Looks: montar, planejar a semana ou fazer a mala. */
+type Vista = "montar" | "semana" | "mala";
 
 export default function VestilleApp() {
   const acervo = useAcervo();
   const [aba, setAba] = useState<Aba>("guarda-roupa");
+  const [vista, setVista] = useState<Vista>("montar");
   const [aviso, setAviso] = useState<string | null>(null);
   const [aberta, setAberta] = useState<Peca | null>(null);
   const [foco, setFoco] = useState<Peca | null>(null);
@@ -30,8 +34,14 @@ export default function VestilleApp() {
 
   useEffect(() => {
     const lerHash = () => {
-      const h = location.hash.slice(1) as Aba;
-      setAba(ABAS.includes(h) ? h : "guarda-roupa");
+      const h = location.hash.slice(1);
+      if (h === "semana" || h === "mala") {
+        setAba("looks");
+        setVista(h);
+      } else {
+        setAba(ABAS.includes(h as Aba) ? (h as Aba) : "guarda-roupa");
+        setVista("montar");
+      }
       window.scrollTo(0, 0);
     };
     lerHash();
@@ -87,6 +97,29 @@ export default function VestilleApp() {
             <>
               {aba === "guarda-roupa" && <GuardaRoupa pecas={acervo.pecas} abrir={setAberta} />}
               {aba === "looks" && (
+                <nav className="subabas" aria-label="Looks">
+                  {(
+                    [
+                      ["looks", "montar", "Montar"],
+                      ["semana", "semana", "Semana"],
+                      ["mala", "mala", "Mala"],
+                    ] as const
+                  ).map(([h, v, r]) => (
+                    <a key={v} href={`#${h}`} aria-current={vista === v ? "page" : undefined}>
+                      {r}
+                    </a>
+                  ))}
+                </nav>
+              )}
+              {aba === "looks" && vista !== "montar" && (
+                <Planejar
+                  vista={vista}
+                  pecas={acervo.pecas}
+                  regras={logado ? acervo.regras : REGRAS_EXEMPLO}
+                  conta={acervo.sessao?.user.id ?? "visitante"}
+                />
+              )}
+              {aba === "looks" && vista === "montar" && (
                 <Montar
                   foco={foco}
                   limparFoco={() => setFoco(null)}
