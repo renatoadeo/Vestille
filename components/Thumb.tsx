@@ -32,7 +32,7 @@ export function Monograma({ className, traco = 1.3 }: { className?: string; trac
   return (
     <svg className={className} viewBox="0 0 100 100" aria-hidden="true">
       <g fill="none" stroke="currentColor" strokeWidth={traco} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M45.6 23.6a4.4 4.4 0 1 1 6.6 3.9c-1.4.8-2.1 1.9-2.1 3.4v2.4" />
+        <path stroke="var(--accent)" d="M45.6 23.6a4.4 4.4 0 1 1 6.6 3.9c-1.4.8-2.1 1.9-2.1 3.4v2.4" />
         <path d="M50.1 33.3 13.4 59.2c-1.6 1.1-.9 3.3 1 3.3h71.2c1.9 0 2.6-2.2 1-3.3L50.1 33.3" />
       </g>
       <path
