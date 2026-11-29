@@ -18,6 +18,7 @@ import { Montar } from "./Montar";
 import { Adicionar } from "./Adicionar";
 import { Planejar } from "./Planejar";
 import { RaioX } from "./RaioX";
+import { Landing } from "./Landing";
 
 type Aba = "guarda-roupa" | "looks" | "adicionar" | "desejos";
 const ABAS: Aba[] = ["guarda-roupa", "looks", "adicionar", "desejos"];
@@ -32,10 +33,13 @@ export default function VestilleApp() {
   const [aberta, setAberta] = useState<Peca | null>(null);
   const [foco, setFoco] = useState<Peca | null>(null);
   const [contaAberta, setContaAberta] = useState(false);
+  /** Endereço sem seção (vestille.com.br puro): visitante vê a página inicial. */
+  const [inicio, setInicio] = useState(false);
 
   useEffect(() => {
     const lerHash = () => {
       const h = location.hash.slice(1);
+      setInicio(h === "");
       if (h === "semana" || h === "mala") {
         setAba("looks");
         setVista(h);
@@ -68,11 +72,21 @@ export default function VestilleApp() {
 
   const logado = !!acervo.sessao;
 
+  // Quem chega sem conta vê a página inicial; quem já entrou vai direto para o closet
+  if (!acervo.pronto && inicio) return null; // evita piscar o app antes de saber se há sessão
+  if (acervo.pronto && !logado && inicio)
+    return (
+      <>
+        <Landing pecas={acervo.pecas} entrar={() => setContaAberta(true)} />
+        {contaAberta && <Conta fechar={() => setContaAberta(false)} />}
+      </>
+    );
+
   return (
     <>
       <div className="app">
         <header>
-          <a className="brand" href="#guarda-roupa">
+          <a className="brand" href={logado ? "#guarda-roupa" : "#"}>
             <Logo />
           </a>
           <nav className="topo" aria-label="Seções">
