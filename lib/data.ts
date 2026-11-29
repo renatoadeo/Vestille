@@ -50,6 +50,8 @@ export interface Condicao {
   tipo_slot?: Slot[];
   /** Casa se a subcategoria contém algum destes termos (ex.: "calça" pega "calça jeans"). */
   subcategoria?: string[];
+  /** Exclui subcategorias que contêm algum destes termos (ex.: calça, exceto jeans). */
+  exceto?: string[];
   cor?: string[];
   padrao?: Padrao[];
 }
@@ -199,18 +201,19 @@ const ex = (
 });
 
 export const PECAS_EXEMPLO: Peca[] = [
-  ex("ex-1", "Camiseta branca", "parte de cima", "camiseta", "branco", ["Dia a dia", "Passeio", "Trabalho"]),
+  ex("ex-1", "Camiseta branca", "parte de cima", "camiseta", "branco", ["Dia a dia", "Passeio", "Trabalho", "Igreja", "Reunião executiva"]),
   ex("ex-2", "Camisa de linho bege", "parte de cima", "camisa", "bege", ["Trabalho", "Dia a dia", "Passeio"], { estacao: "calor" }),
-  ex("ex-3", "Camiseta bordô", "parte de cima", "camiseta", "bordô", ["Dia a dia", "Trabalho", "Reunião executiva"]),
+  ex("ex-3", "Camiseta bordô", "parte de cima", "camiseta", "bordô", ["Dia a dia", "Trabalho", "Reunião executiva", "Igreja"]),
   ex("ex-4", "Blusa listrada", "parte de cima", "blusa", "preto", ["Dia a dia", "Passeio"], { padrao: "listrado" }),
-  ex("ex-5", "Jeans escuro", "parte de baixo", "calça jeans", "azul-escuro", ["Dia a dia", "Passeio", "Trabalho"]),
-  ex("ex-6", "Calça de alfaiataria preta", "parte de baixo", "calça alfaiataria", "preto", ["Trabalho", "Reunião executiva", "Evento"]),
+  ex("ex-5", "Jeans escuro", "parte de baixo", "calça jeans", "azul-escuro", ["Dia a dia", "Passeio", "Trabalho", "Uniforme"]),
+  ex("ex-6", "Calça de alfaiataria preta", "parte de baixo", "calça alfaiataria", "preto", ["Trabalho", "Reunião executiva", "Evento", "Dia a dia", "Uniforme"]),
   ex("ex-7", "Saia lápis cinza", "parte de baixo", "saia lápis", "cinza", ["Trabalho", "Igreja", "Reunião executiva"]),
+  ex("ex-15", "Polo de uniforme", "parte de cima", "polo", "azul-marinho", ["Uniforme", "Dia a dia"]),
   ex("ex-8", "Vestido midi azul-marinho", "vestido", "vestido midi", "azul-marinho", ["Igreja", "Evento", "Trabalho"]),
   ex("ex-9", "Blazer preto", "blazer", "blazer", "preto", ["Trabalho", "Reunião executiva", "Evento"]),
   ex("ex-10", "Jaqueta jeans", "blazer", "jaqueta jeans", "azul", ["Dia a dia", "Passeio"], { estacao: "meia-estação" }),
   ex("ex-11", "Tênis branco", "sapato", "tênis", "branco", ["Dia a dia", "Passeio"]),
-  ex("ex-12", "Mocassim marrom", "sapato", "mocassim", "marrom", ["Trabalho", "Dia a dia"]),
+  ex("ex-12", "Mocassim marrom", "sapato", "mocassim", "marrom", ["Trabalho", "Dia a dia", "Uniforme", "Passeio"]),
   ex("ex-13", "Scarpin preto", "sapato", "scarpin", "preto", ["Trabalho", "Reunião executiva", "Igreja", "Evento"]),
   ex("ex-14", "Sandália nude", "sapato", "sandália", "nude", ["Evento", "Igreja", "Passeio"], { estacao: "calor" }),
 ];

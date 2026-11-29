@@ -22,9 +22,12 @@ import {
   type Padrao,
   type Peca,
   type PecaNoLook,
+  type RegraUsuaria,
   type Status,
 } from "@/lib/data";
-import { explicarLook, gerarLooks } from "@/lib/looks";
+import { explicarLook, gerarLooks, pecasDoLook } from "@/lib/looks";
+import type { Look } from "@/lib/motor";
+import { REGRAS_EXEMPLO } from "@/lib/regrasExemplo";
 import { supabase } from "@/lib/supabase";
 import { useAcervo, type LookSalvo } from "@/lib/useAcervo";
 import { Logo, Thumb } from "./Thumb";
@@ -121,6 +124,7 @@ export default function VestilleApp() {
                   pecas={acervo.pecas}
                   desejos={acervo.desejos}
                   salvos={acervo.salvos}
+                  regras={logado ? acervo.regras : REGRAS_EXEMPLO}
                   salvar={(l, o) => {
                     acervo.salvarLook(l, o);
                     avisar("Look salvo");
@@ -323,6 +327,7 @@ function Looks({
   pecas,
   desejos,
   salvos,
+  regras,
   salvar,
   remover,
   avisar,
@@ -330,6 +335,7 @@ function Looks({
   pecas: Peca[];
   desejos: Desejo[];
   salvos: LookSalvo[];
+  regras: RegraUsuaria[];
   salvar: (l: PecaNoLook[], o: Ocasiao) => void;
   remover: (id: string) => void;
   avisar: (m: string) => void;
@@ -337,8 +343,8 @@ function Looks({
   const [ocasiao, setOcasiao] = useState<Ocasiao>("Dia a dia");
   const pool = useMemo<PecaNoLook[]>(() => [...pecas, ...desejos.map((d) => ({ ...d, falta: true }))], [pecas, desejos]);
   const porId = useMemo(() => new Map(pecas.map((p) => [p.id, p])), [pecas]);
-  const [looks, setLooks] = useState<PecaNoLook[][]>([]);
-  useEffect(() => setLooks(gerarLooks(pool, ocasiao)), [pool, ocasiao]);
+  const [looks, setLooks] = useState<Look[]>([]);
+  useEffect(() => setLooks(gerarLooks(pool, ocasiao, regras)), [pool, ocasiao, regras]);
 
   return (
     <>
@@ -353,11 +359,11 @@ function Looks({
       </div>
       {looks.length ? (
         looks.map((l, i) => (
-          <CartaoLook key={l.map((p) => p.id).join("-")} pecas={l} ocasiao={ocasiao}>
+          <CartaoLook key={pecasDoLook(l).map((p) => p.id).join("-")} pecas={pecasDoLook(l)} texto={explicarLook(l)} tags={l.ocasioes}>
             <button
               className="btn small"
               onClick={() => {
-                salvar(l, ocasiao);
+                salvar(pecasDoLook(l), ocasiao);
                 setLooks((ls) => ls.filter((_, k) => k !== i));
               }}
             >
@@ -378,7 +384,7 @@ function Looks({
         <p className="empty">Faltam peças para montar um look nessa ocasião. Adicione mais roupas.</p>
       )}
       <div className="row">
-        <button className="btn ghost" onClick={() => setLooks(gerarLooks(pool, ocasiao))}>
+        <button className="btn ghost" onClick={() => setLooks(gerarLooks(pool, ocasiao, regras))}>
           Gerar outros looks
         </button>
       </div>
@@ -386,7 +392,7 @@ function Looks({
       <h2 className="sec">Looks salvos</h2>
       {salvos.length ? (
         salvos.map((l) => (
-          <CartaoLook key={l.id} pecas={l.pecas.map((p) => ({ ...p, foto: porId.get(p.id)?.foto }))} ocasiao={ocasiao}>
+          <CartaoLook key={l.id} pecas={l.pecas.map((p) => ({ ...p, foto: porId.get(p.id)?.foto }))}>
             <button className="btn small ghost" onClick={() => remover(l.id)}>
               Remover
             </button>
@@ -399,7 +405,7 @@ function Looks({
   );
 }
 
-function CartaoLook({ pecas, ocasiao, children }: { pecas: PecaNoLook[]; ocasiao: Ocasiao; children: React.ReactNode }) {
+function CartaoLook({ pecas, texto, tags, children }: { pecas: PecaNoLook[]; texto?: string; tags?: Ocasiao[]; children: React.ReactNode }) {
   return (
     <div className="look">
       <div className="collage">
@@ -409,7 +415,16 @@ function CartaoLook({ pecas, ocasiao, children }: { pecas: PecaNoLook[]; ocasiao
           </Thumb>
         ))}
       </div>
-      <p className="why">{explicarLook(pecas, ocasiao)}</p>
+      {texto && <p className="why">{texto}</p>}
+      {!!tags?.length && (
+        <div className="tags">
+          {tags.map((t) => (
+            <span key={t} className="tag">
+              {t}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="row">
         {children}
         {pecas.some((p) => p.falta) && (

@@ -1,46 +1,24 @@
-import { NEUTRAS, type Ocasiao, type PecaNoLook } from "./data";
+import type { Ocasiao, PecaNoLook, RegraUsuaria } from "./data";
+import { looksValidos, variar, type Look } from "./motor";
 
-// Versão provisória: o motor de regras completo (regras universais, regras por usuária e sapato sugerido) entra no passo 2.
-
-const sortear = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
-
-function combinam(cores: string[]) {
-  const fortes = new Set(cores.filter((c) => !NEUTRAS.includes(c)));
-  return fortes.size <= 1;
-}
-
-/** Monta até 3 looks: parte de cima e de baixo (ou vestido), sapato e, às vezes, blazer. */
-export function gerarLooks(pool: PecaNoLook[], ocasiao: Ocasiao): PecaNoLook[][] {
-  const daOcasiao = pool.filter((p) => p.ocasioes.includes(ocasiao));
-  const por = (s: string) => daOcasiao.filter((p) => p.tipo_slot === s);
-  const tops = por("top"), baixos = por("bot"), vestidos = por("dress");
-  const sapatos = por("shoe"), blazers = por("bl");
-
-  const looks: PecaNoLook[][] = [];
-  const vistos = new Set<string>();
-  for (let t = 0; t < 60 && looks.length < 3; t++) {
-    let pecas: PecaNoLook[];
-    if (vestidos.length && (Math.random() < 0.35 || !tops.length || !baixos.length)) pecas = [sortear(vestidos)];
-    else if (tops.length && baixos.length) pecas = [sortear(tops), sortear(baixos)];
-    else break;
-    if (blazers.length && Math.random() < 0.5) pecas.push(sortear(blazers));
-    if (!sapatos.length) break; // sapato é obrigatório no look
-    pecas.push(sortear(sapatos));
-
-    const chave = pecas.map((p) => p.id).sort().join("-");
-    if (vistos.has(chave) || !combinam(pecas.map((p) => p.cor))) continue;
-    vistos.add(chave);
-    looks.push(pecas);
+const embaralhar = <T,>(a: T[]) => {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
   }
-  return looks;
+  return b;
+};
+
+/** Sugere até 3 looks variados para a ocasião, já com sapato. */
+export function gerarLooks(pool: PecaNoLook[], ocasiao: Ocasiao, regras: RegraUsuaria[]): Look[] {
+  return variar(embaralhar(looksValidos(pool, regras, { ocasiao })), 3);
 }
 
-export function explicarLook(pecas: PecaNoLook[], ocasiao: Ocasiao) {
-  const fortes = pecas.filter((p) => !NEUTRAS.includes(p.cor));
-  const faltam = pecas.filter((p) => p.falta);
-  let texto = fortes.length
-    ? `O ${fortes[0].cor} é o destaque e o resto fica em tons neutros, então nada briga.`
-    : `Tudo em tons neutros: combina fácil e funciona para ${ocasiao.toLowerCase()}.`;
-  if (faltam.length) texto += ` Usa ${faltam.length === 1 ? "uma peça" : "peças"} da sua lista de desejos.`;
-  return texto;
+/** Peças do look na ordem do palco: cima (ou vestido), baixo, blazer, sapato. */
+export const pecasDoLook = (l: Look) => [l.palco.top, l.palco.bot, l.palco.bl, l.palco.shoe].filter(Boolean) as PecaNoLook[];
+
+export function explicarLook(l: Look) {
+  const faltam = pecasDoLook(l).filter((p) => p.falta);
+  return faltam.length ? `${l.motivo} Usa ${faltam.length === 1 ? "uma peça" : "peças"} da sua lista de desejos.` : l.motivo;
 }
