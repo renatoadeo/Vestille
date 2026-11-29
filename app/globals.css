@@ -7,6 +7,7 @@ img{max-width:100%}
 [hidden]{display:none!important}
 
 :root{
+  --knock:var(--paper);   /* contorno do V no símbolo = cor do fundo onde ele está */
   --paper:#FAF9F6;      /* fundo: papel editorial */
   --card:#FFFFFF;       /* cards e peças */
   --alab:#F3F1EC;       /* alabastro: slots, notas, fundos de foto */
@@ -39,10 +40,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 /* Cabeçalho */
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:22px 18px;border-image:conic-gradient(color-mix(in srgb,var(--paper) 94%,transparent) 0 0) fill 0//0 100vw}
 header::after{content:"";position:absolute;left:50%;bottom:0;width:100vw;transform:translateX(-50%);border-bottom:1px solid var(--line)}
-.brand{display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--ink)}
-.brand small{font-size:9px;letter-spacing:.32em;text-transform:uppercase;color:var(--muted);padding-left:.15em}
-.logo{display:inline-flex;align-items:baseline;font-family:var(--display);font-weight:600;font-size:25px;line-height:1;letter-spacing:.14em;color:var(--ink)}
-.logo svg{height:1.008em;width:.84em;flex:none;transform:translateY(.035em);margin-right:.1em;color:var(--ink)}
+.brand{display:flex;align-items:center;text-decoration:none;color:var(--ink)}
+.logo{display:inline-flex;align-items:center;gap:.32em;font-family:var(--display);font-weight:600;font-size:25px;line-height:1;letter-spacing:.14em;color:var(--ink)}
+.logo svg{width:1.7em;height:1.7em;flex:none;margin:-.3em 0 -.3em -.18em}
+.logo>span{padding-top:.08em;margin-right:-.14em}
+.logo-completo{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--ink);margin:4px 0 22px}
+.logo-completo svg{width:96px;height:96px;margin-bottom:-4px}
+.logo-completo b{font-family:var(--display);font-weight:600;font-size:34px;line-height:1;letter-spacing:.14em;margin-right:-.14em}
+.logo-completo small{font-size:9.5px;font-weight:500;letter-spacing:.34em;margin:10px -.34em 0 0;color:var(--muted)}
 .conta{font-size:10.5px;font-weight:500;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--ink);border-radius:0;padding:4px 0 3px;cursor:pointer}
 nav.topo{display:none}
 

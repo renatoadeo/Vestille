@@ -1,6 +1,6 @@
 // Service worker da Vestille: deixa o app abrir rápido e sem internet.
 // Dados do guarda-roupa (Supabase) nunca passam pelo cache.
-const VERSAO = "vestille-v3";
+const VERSAO = "vestille-v4";
 const BASICO = ["/", "/icon.svg", "/favicon.svg", "/favicon.ico", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
