@@ -294,3 +294,39 @@ nav.abas a[aria-current="page"] span{border-bottom-color:var(--ink)}
   .wish{max-width:760px}
 }
 @media (min-width:600px) and (max-width:959px){.lookbook{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 22px}}
+
+/* Looks: Montar · Semana · Mala */
+.subabas{display:flex;gap:22px;margin:22px 0 0;border-bottom:1px solid var(--line)}
+.subabas a{font-family:var(--body);text-transform:uppercase;letter-spacing:.12em;font-size:10.5px;color:var(--muted);text-decoration:none;padding:10px 0 9px;border-bottom:1px solid transparent;margin-bottom:-1px}
+.subabas a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+.subabas+h1,.subabas+section>h1{margin-top:22px}
+
+/* Planejador semanal */
+.dia{min-width:0}
+.dia-cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.dia-nome{font-family:var(--display);font-size:24px;font-weight:500;line-height:1;margin:0 0 10px}
+.dia-cab .dia-nome{margin:0}
+.dia-nome small{font-family:var(--body);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-left:6px}
+.dia-filtros{display:flex;gap:6px;min-width:0}
+.dia-filtros select{font-family:var(--body);font-size:11px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:2px;padding:5px 6px;max-width:130px}
+.dia-vazio{aspect-ratio:4/5;display:grid;place-items:center;background:var(--alab);border-radius:var(--r);padding:20px;text-align:center}
+.dia-vazio p{font-family:var(--display);font-style:italic;font-size:17px;color:var(--muted);margin:0}
+
+/* Mala inteligente */
+.contador{display:flex;align-items:center;gap:10px}
+.contador b{font-family:var(--display);font-size:26px;font-weight:500;min-width:28px;text-align:center}
+.contador .chip{width:36px;padding:7px 0;font-size:14px}
+.mala-resumo{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:30px 0 0;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mala-resumo b{font-family:var(--display);font-size:46px;font-weight:500;line-height:1;color:var(--accent)}
+.mala-resumo span{font-family:var(--display);font-style:italic;font-size:19px}
+.mala-resumo small{flex-basis:100%;font-family:var(--body);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.checklist{margin-bottom:18px}
+.checklist h3{font-family:var(--body);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:500;margin:0 0 6px}
+.checklist label{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.checklist input{width:18px;height:18px;accent-color:var(--ink);flex:none}
+.checklist .thumb{width:44px;flex:none}
+.checklist span{display:flex;flex-direction:column;font-size:14px}
+.checklist small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.checklist label.feito span{text-decoration:line-through;color:var(--muted)}
+@media (min-width:960px){.lookbook.semana{grid-template-columns:repeat(4,minmax(0,1fr))}.checklist{max-width:620px}}
+.semana-nota{margin:10px 0 22px}
