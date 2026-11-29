@@ -25,7 +25,7 @@ import {
 import { REGRAS_EXEMPLO } from "@/lib/regrasExemplo";
 import { supabase } from "@/lib/supabase";
 import { useAcervo } from "@/lib/useAcervo";
-import { Logo, Thumb } from "./Thumb";
+import { Logo, LogoCompleto, Thumb } from "./Thumb";
 import { Assinatura } from "./RegistrarSW";
 import { Montar } from "./Montar";
 
@@ -92,7 +92,6 @@ export default function VestilleApp() {
         <header>
           <a className="brand" href="#guarda-roupa">
             <Logo />
-            <small>Monte seu look</small>
           </a>
           <nav className="topo" aria-label="Seções">
             {ROTULOS.map(([a, rotulo]) => (
@@ -267,6 +266,7 @@ function Conta({ email, fechar }: { email?: string; fechar: () => void }) {
           </>
         ) : (
           <form onSubmit={entrar}>
+            <LogoCompleto />
             <h2>Entrar na Vestille</h2>
             <p className="lead">Sem senha: mandamos um link de acesso para o seu e-mail.</p>
             <label className="f full">

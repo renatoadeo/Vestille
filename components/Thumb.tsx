@@ -26,28 +26,43 @@ export function Thumb({ peca, children }: { peca: Peca; children?: React.ReactNo
   );
 }
 
-/** Monograma: "V" serifado com o gancho fino de um cabide saindo da haste direita. */
-export function Monograma({ className }: { className?: string }) {
+/** Símbolo da marca: "V" serifado entrelaçado a um cabide de traço fino (viewBox quadrado).
+    O contorno do V usa a cor de fundo (--knock) para o cabide parecer passar por trás dele. */
+export function Monograma({ className, traco = 1.3 }: { className?: string; traco?: number }) {
   return (
-    <svg className={className} viewBox="20 10 60 72" aria-hidden="true" fill="currentColor">
-      <path d="M22 29.2h21.5v1.6H22zM66 29.2h13v1.6H66zM27 30h10.6l15 50h-2.4zM71 30h2.6l-22.2 50h-1.2l.4-2.6z" />
+    <svg className={className} viewBox="0 0 100 100" aria-hidden="true">
+      <g fill="none" stroke="currentColor" strokeWidth={traco} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M45.6 23.6a4.4 4.4 0 1 1 6.6 3.9c-1.4.8-2.1 1.9-2.1 3.4v2.4" />
+        <path d="M50.1 33.3 13.4 59.2c-1.6 1.1-.9 3.3 1 3.3h71.2c1.9 0 2.6-2.2 1-3.3L50.1 33.3" />
+      </g>
       <path
-        d="M72.3 29.4v-7.2c0-3.9-2.9-6.5-6.2-6.5-3.1 0-5.3 2.2-5.3 5"
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth={2.1}
-        strokeLinecap="round"
+        fill="currentColor"
+        stroke="var(--knock, var(--paper))"
+        strokeWidth={1.6}
+        paintOrder="stroke"
+        d="M28.6 35.8h17.6v1.3h-3.1l10.6 35.6 10.2-35.6h-4.3v-1.3h14.6v1.3h-3.4L53.5 82h-1.6L37 37.1h-8.4z"
       />
     </svg>
   );
 }
 
-/** Logotipo VESTILLE: o V é o monograma, o resto é Cormorant Garamond. */
+/** Logotipo horizontal (cabeçalho): símbolo + VESTILLE em Cormorant Garamond. */
 export function Logo() {
   return (
     <span className="logo" role="img" aria-label="Vestille">
-      <Monograma />
-      <span aria-hidden="true">ESTILLE</span>
+      <Monograma traco={1.8} />
+      <span aria-hidden="true">VESTILLE</span>
     </span>
+  );
+}
+
+/** Composição vertical completa (entrada/login): símbolo, VESTILLE e o slogan. */
+export function LogoCompleto() {
+  return (
+    <div className="logo-completo" role="img" aria-label="Vestille, monte seu look">
+      <Monograma traco={1.1} />
+      <b aria-hidden="true">VESTILLE</b>
+      <small aria-hidden="true">MONTE SEU LOOK</small>
+    </div>
   );
 }
