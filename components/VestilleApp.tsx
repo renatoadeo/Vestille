@@ -119,7 +119,7 @@ export default function VestilleApp() {
 
       <nav className="abas" aria-label="Seções">
         <div className="in">
-          <NavLink aba="guarda-roupa" atual={aba} rotulo="Acervo">
+          <NavLink aba="guarda-roupa" atual={aba} rotulo="Closet">
             <path d="M12 6V5a2 2 0 1 0-2-2" />
             <path d="M12 6 2 12h20z" />
             <path d="M5 12v8h14v-8" />
@@ -171,7 +171,7 @@ export default function VestilleApp() {
 }
 
 const ROTULOS: [Aba, string][] = [
-  ["guarda-roupa", "Acervo"],
+  ["guarda-roupa", "Closet"],
   ["looks", "Looks"],
   ["adicionar", "Adicionar"],
   ["desejos", "Desejos"],
