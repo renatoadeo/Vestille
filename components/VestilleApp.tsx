@@ -90,13 +90,17 @@ export default function VestilleApp() {
     <>
       <div className="app">
         <header>
-          <div className="brand">
+          <a className="brand" href="#guarda-roupa">
             <Logo />
-            <div>
-              <b>VESTILLE</b>
-              <small>MONTE SEU LOOK</small>
-            </div>
-          </div>
+            <small>Monte seu look</small>
+          </a>
+          <nav className="topo" aria-label="Seções">
+            {ROTULOS.map(([a, rotulo]) => (
+              <a key={a} href={`#${a}`} aria-current={a === aba ? "page" : undefined}>
+                {rotulo}
+              </a>
+            ))}
+          </nav>
           <button className="conta" onClick={() => setContaAberta(true)}>
             {logado ? "Minha conta" : "Entrar"}
           </button>
@@ -145,7 +149,7 @@ export default function VestilleApp() {
         </main>
       </div>
 
-      <nav aria-label="Seções">
+      <nav className="abas" aria-label="Seções">
         <div className="in">
           <NavLink aba="guarda-roupa" atual={aba} rotulo="Guarda-roupa">
             <path d="M12 6V5a2 2 0 1 0-2-2" />
@@ -198,13 +202,20 @@ export default function VestilleApp() {
   );
 }
 
+const ROTULOS: [Aba, string][] = [
+  ["guarda-roupa", "Guarda-roupa"],
+  ["looks", "Looks"],
+  ["adicionar", "Adicionar"],
+  ["desejos", "Desejos"],
+];
+
 function NavLink({ aba, atual, rotulo, children }: { aba: Aba; atual: Aba; rotulo: string; children: React.ReactNode }) {
   return (
     <a href={`#${aba}`} aria-current={aba === atual ? "page" : undefined}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
         {children}
       </svg>
-      {rotulo}
+      <span>{rotulo}</span>
     </a>
   );
 }
