@@ -139,7 +139,7 @@ h1{font-family:var(--display);font-weight:500;font-size:38px;line-height:1.05;le
 .form{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin:20px 0}
 .form .full{grid-column:1/-1}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:9.5px;font-weight:600;color:var(--muted)}
-select,input[type=text],input[type=email]{font:inherit;font-size:16px;text-transform:none;letter-spacing:normal;font-weight:400;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:0;padding:10px 11px;width:100%}
+select,input[type=text],input[type=email],input[type=password]{font:inherit;font-size:16px;text-transform:none;letter-spacing:normal;font-weight:400;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:0;padding:10px 11px;width:100%}
 select:focus,input:focus{outline:none;border-color:var(--ink)}
 fieldset.ocs{border:0;padding:0;margin:0;min-width:0}
 fieldset.ocs legend{padding:0;margin-bottom:8px;font-size:9.5px;font-weight:600;color:var(--muted)}
@@ -511,3 +511,22 @@ h1{font-size:30px;font-weight:500;text-transform:uppercase;letter-spacing:.09em;
 }
 .l-hero-foto .quadro-vazio{align-items:flex-end;justify-content:flex-end;padding:22px;flex-direction:column}
 .l-hero-foto .quadro-vazio svg{width:44px;height:44px}
+
+/* Acesso: e-mail e senha, link mágico como opção */
+.acesso form{display:flex;flex-direction:column;gap:14px}
+.acesso .logo-completo{margin:4px 0 6px}
+.acesso h2{margin:0}
+.acesso .lead{margin:0}
+.acesso-abas{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink)}
+.acesso-abas button{background:transparent;border:0;padding:13px 8px;font-family:var(--body);font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);cursor:pointer}
+.acesso-abas button+button{border-left:1px solid var(--ink)}
+.acesso-abas button[aria-selected="true"]{background:var(--ink);color:var(--ivory)}
+.campo-senha{display:flex;align-items:stretch;border:1px solid var(--line);background:var(--card)}
+.campo-senha:focus-within{border-color:var(--ink)}
+.campo-senha input{flex:1;min-width:0;border:0!important;outline:none;background:transparent}
+.ver-senha{background:transparent;border:0;border-left:1px solid var(--line);padding:0 14px;font-family:var(--body);font-size:9.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+.ver-senha:hover{color:var(--ink)}
+.acesso .esqueci{align-self:flex-end;margin-top:-6px}
+.acesso .acesso-principal{flex:1}
+.acesso-alt{margin:2px 0 0;padding-top:14px;border-top:1px solid var(--line);text-align:center}
+.acesso .note{margin:-4px 0 0}

@@ -10,15 +10,16 @@ import {
   type Peca,
 } from "@/lib/data";
 import { REGRAS_EXEMPLO } from "@/lib/regrasExemplo";
-import { supabase } from "@/lib/supabase";
+import { supabase, veioRedefinirSenha } from "@/lib/supabase";
 import { useAcervo } from "@/lib/useAcervo";
-import { Logo, LogoCompleto, Thumb } from "./Thumb";
+import { Logo, Thumb } from "./Thumb";
 import { Assinatura } from "./RegistrarSW";
 import { Montar } from "./Montar";
 import { Adicionar } from "./Adicionar";
 import { Planejar } from "./Planejar";
 import { RaioX } from "./RaioX";
 import { Landing } from "./Landing";
+import { Conta, type ModoConta } from "./Conta";
 
 type Aba = "guarda-roupa" | "looks" | "adicionar" | "desejos";
 const ABAS: Aba[] = ["guarda-roupa", "looks", "adicionar", "desejos"];
@@ -33,6 +34,23 @@ export default function VestilleApp() {
   const [aberta, setAberta] = useState<Peca | null>(null);
   const [foco, setFoco] = useState<Peca | null>(null);
   const [contaAberta, setContaAberta] = useState(false);
+  /** Modo do modal de acesso: "nova-senha" quando a pessoa chega pelo link de redefinição. */
+  const [modoConta, setModoConta] = useState<ModoConta>(veioRedefinirSenha ? "nova-senha" : "entrar");
+
+  useEffect(() => {
+    if (veioRedefinirSenha) setContaAberta(true);
+    const { data } = supabase.auth.onAuthStateChange((evento) => {
+      if (evento === "PASSWORD_RECOVERY") {
+        setModoConta("nova-senha");
+        setContaAberta(true);
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+  const abrirConta = (modo: ModoConta = "entrar") => {
+    setModoConta(modo);
+    setContaAberta(true);
+  };
   /** Endereço sem seção (vestille.com.br puro): visitante vê a página inicial. */
   const [inicio, setInicio] = useState(false);
 
@@ -77,8 +95,8 @@ export default function VestilleApp() {
   if (acervo.pronto && !logado && inicio)
     return (
       <>
-        <Landing pecas={acervo.pecas} entrar={() => setContaAberta(true)} />
-        {contaAberta && <Conta fechar={() => setContaAberta(false)} />}
+        <Landing pecas={acervo.pecas} entrar={() => abrirConta()} criar={() => abrirConta("criar")} />
+        {contaAberta && <Conta modoInicial={modoConta} fechar={() => setContaAberta(false)} />}
       </>
     );
 
@@ -96,14 +114,14 @@ export default function VestilleApp() {
               </a>
             ))}
           </nav>
-          <button className="conta" onClick={() => setContaAberta(true)}>
+          <button className="conta" onClick={() => abrirConta()}>
             {logado ? "Minha conta" : "Entrar"}
           </button>
         </header>
         {!logado && acervo.pronto && (
           <p className="faixa">
             Você está vendo peças de exemplo, salvas só neste aparelho.{" "}
-            <button className="link" onClick={() => setContaAberta(true)}>
+            <button className="link" onClick={() => abrirConta()}>
               Entre
             </button>{" "}
             para guardar seu closet na nuvem.
@@ -173,7 +191,7 @@ export default function VestilleApp() {
               {aba === "adicionar" && (
                 <Adicionar
                   token={acervo.sessao?.access_token}
-                  entrar={() => setContaAberta(true)}
+                  entrar={() => abrirConta()}
                   salvar={(novas) => {
                     acervo.adicionarPecas(novas);
                     avisar(novas.length === 1 ? "Peça salva" : `${novas.length} peças importadas`);
@@ -231,7 +249,7 @@ export default function VestilleApp() {
           }}
         />
       )}
-      {contaAberta && <Conta email={acervo.sessao?.user.email} fechar={() => setContaAberta(false)} />}
+      {contaAberta && <Conta email={acervo.sessao?.user.email} modoInicial={modoConta} fechar={() => setContaAberta(false)} />}
       {aviso && (
         <div className="toast" role="status">
           {aviso}
@@ -256,77 +274,6 @@ function NavLink({ aba, atual, rotulo, children }: { aba: Aba; atual: Aba; rotul
       </svg>
       <span>{rotulo}</span>
     </a>
-  );
-}
-
-/* ---------------- Conta ---------------- */
-function Conta({ email, fechar }: { email?: string; fechar: () => void }) {
-  const [valor, setValor] = useState("");
-  const [estado, setEstado] = useState<"form" | "enviando" | "enviado" | "erro">("form");
-
-  const entrar = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setEstado("enviando");
-    const { error } = await supabase.auth.signInWithOtp({
-      email: valor.trim(),
-      options: { emailRedirectTo: location.origin },
-    });
-    setEstado(error ? "erro" : "enviado");
-  };
-
-  return (
-    <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && fechar()}>
-      <div className="sheet" role="dialog" aria-label="Conta">
-        {email ? (
-          <>
-            <h2>Minha conta</h2>
-            <p className="lead">Conectado como {email}. Seu closet fica salvo na nuvem.</p>
-            <div className="row">
-              <button
-                className="btn ghost"
-                onClick={async () => {
-                  await supabase.auth.signOut();
-                  fechar();
-                }}
-              >
-                Sair
-              </button>
-              <button className="btn" onClick={fechar}>
-                Fechar
-              </button>
-            </div>
-          </>
-        ) : estado === "enviado" ? (
-          <>
-            <h2>Confira seu e-mail</h2>
-            <p className="lead">Enviamos um link de acesso para {valor}. Abra o link neste aparelho para entrar.</p>
-            <button className="btn" onClick={fechar}>
-              Ok
-            </button>
-          </>
-        ) : (
-          <form onSubmit={entrar}>
-            <LogoCompleto />
-            <h2>Entrar na Vestille</h2>
-            <p className="lead">Sem senha: mandamos um link de acesso para o seu e-mail.</p>
-            <label className="f full">
-              E-mail
-              <input id="email" type="email" required autoComplete="email" value={valor} onChange={(e) => setValor(e.target.value)} />
-            </label>
-            {estado === "erro" && <p className="erro">Não foi possível enviar o link. Confira o e-mail e tente de novo em alguns minutos.</p>}
-            <div className="row" style={{ marginTop: 14 }}>
-              <button className="btn" type="submit" disabled={estado === "enviando"}>
-                {estado === "enviando" ? "Enviando…" : "Enviar link"}
-              </button>
-              <button className="btn ghost" type="button" onClick={fechar}>
-                Cancelar
-              </button>
-            </div>
-            <Assinatura />
-          </form>
-        )}
-      </div>
-    </div>
   );
 }
 
