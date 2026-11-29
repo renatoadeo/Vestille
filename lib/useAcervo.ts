@@ -186,8 +186,9 @@ export function useAcervo() {
     for (const p of comId) {
       let foto_path: string | null = null;
       if (p.foto?.startsWith("data:")) {
-        foto_path = `${sessao!.user.id}/${p.id}.jpg`;
-        const { error } = await supabase.storage.from("fotos").upload(foto_path, await dataUrlParaBlob(p.foto), { contentType: "image/jpeg" });
+        const tipo = p.foto.slice(5, p.foto.indexOf(";")) || "image/jpeg"; // webp/png (sem fundo) ou jpeg
+        foto_path = `${sessao!.user.id}/${p.id}.${tipo.split("/")[1] ?? "jpg"}`;
+        const { error } = await supabase.storage.from("fotos").upload(foto_path, await dataUrlParaBlob(p.foto), { contentType: tipo });
         if (error) return falhou("A foto não foi enviada. Tente de novo.");
       }
       const { error } = await supabase

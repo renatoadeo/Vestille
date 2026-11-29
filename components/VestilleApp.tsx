@@ -28,29 +28,29 @@ import { useAcervo } from "@/lib/useAcervo";
 import { Logo, Thumb } from "./Thumb";
 import { Assinatura } from "./RegistrarSW";
 import { Montar } from "./Montar";
+import { prepararRecorte, removerFundo } from "@/lib/recorte";
 
 type Aba = "guarda-roupa" | "looks" | "adicionar" | "desejos";
 const ABAS: Aba[] = ["guarda-roupa", "looks", "adicionar", "desejos"];
 
-function reduzirFoto(file: File): Promise<string> {
+function carregarImagem(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const leitor = new FileReader();
-    leitor.onerror = reject;
-    leitor.onload = () => {
-      const img = new Image();
-      img.onerror = reject;
-      img.onload = () => {
-        const escala = 360 / Math.max(img.width, img.height);
-        const c = document.createElement("canvas");
-        c.width = img.width * escala;
-        c.height = img.height * escala;
-        c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL("image/jpeg", 0.75));
-      };
-      img.src = leitor.result as string;
-    };
-    leitor.readAsDataURL(file);
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onerror = reject;
+    img.onload = () => resolve(img);
+    img.src = url;
   });
+}
+
+/** Foto original reduzida (usada quando o recorte não dá certo ou a pessoa prefere). */
+function fotoOriginal(img: HTMLImageElement): string {
+  const escala = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * escala);
+  c.height = Math.round(img.naturalHeight * escala);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.82);
 }
 
 export default function VestilleApp() {
@@ -328,13 +328,22 @@ function Adicionar({ salvar }: { salvar: (p: NovaPeca[]) => void }) {
   const [rascunho, setRascunho] = useState<Peca | null>(null);
   const [analisando, setAnalisando] = useState(false);
   const [lendoPrint, setLendoPrint] = useState(false);
+  /** Versões da foto: recortada (sem fundo) e original. */
+  const [fotos, setFotos] = useState<{ recorte?: string; original: string } | null>(null);
+  const [avisoRecorte, setAvisoRecorte] = useState<string | null>(null);
+
+  // Os modelos de recorte começam a baixar assim que a tela abre
+  useEffect(() => prepararRecorte(), []);
 
   const aoEscolherFoto = async (file?: File) => {
     if (!file) return;
-    const foto = await reduzirFoto(file);
+    const img = await carregarImagem(file);
+    const original = fotoOriginal(img);
+    setFotos({ original });
+    setAvisoRecorte(null);
     setRascunho({
       id: "rascunho",
-      foto,
+      foto: original,
       nome: "Nova peça",
       categoria: "parte de cima",
       tipo_slot: "top",
@@ -346,8 +355,19 @@ function Adicionar({ salvar }: { salvar: (p: NovaPeca[]) => void }) {
       status: "no guarda-roupa",
     });
     setAnalisando(true);
-    // TODO: trocar pela análise real com IA (fase 1b)
-    setTimeout(() => setAnalisando(false), 1200);
+    try {
+      const r = await removerFundo(img);
+      if (r) {
+        setFotos({ original, recorte: r.dataUrl });
+        setRascunho((x) => (x ? { ...x, foto: r.dataUrl } : x));
+      } else setAvisoRecorte("Não encontrei a peça com clareza, então mantive a foto original. Um fundo liso ajuda.");
+    } catch {
+      setAvisoRecorte("Não deu para tirar o fundo agora (sem internet?). A foto original foi mantida.");
+    } finally {
+      URL.revokeObjectURL(img.src);
+      setAnalisando(false);
+    }
+    // TODO: identificar categoria, cor e ocasião com IA (fase 3)
   };
 
   if (rascunho) {
@@ -360,18 +380,30 @@ function Adicionar({ salvar }: { salvar: (p: NovaPeca[]) => void }) {
           </div>
           <div className="ai">
             <span className="dot" />
-            Identificando tipo, cor e ocasião
+            Tirando o fundo da foto (na primeira vez demora um pouco mais)
           </div>
         </>
       );
     const mudar = (campo: Partial<Peca>) => setRascunho({ ...rascunho, ...campo });
+
     return (
       <>
         <h1>Confira a peça</h1>
         <p className="lead">Ajuste os campos se precisar.</p>
-        <div className="preview">
+        <div className="preview recorte">
           <Thumb peca={rascunho} />
         </div>
+        {fotos?.recorte && (
+          <div className="chips centro" role="group" aria-label="Foto">
+            <button className="chip" aria-pressed={rascunho.foto === fotos.recorte} onClick={() => mudar({ foto: fotos.recorte })}>
+              Sem fundo
+            </button>
+            <button className="chip" aria-pressed={rascunho.foto === fotos.original} onClick={() => mudar({ foto: fotos.original })}>
+              Foto original
+            </button>
+          </div>
+        )}
+        {avisoRecorte && <p className="note centro">{avisoRecorte}</p>}
         <div className="form">
           <label className="f full">
             Nome
@@ -480,7 +512,7 @@ function Adicionar({ salvar }: { salvar: (p: NovaPeca[]) => void }) {
   return (
     <>
       <h1>Adicionar peças</h1>
-      <p className="lead">Tire uma foto e confira os dados. Use um fundo liso.</p>
+      <p className="lead">Tire uma foto e o fundo sai sozinho. Vale foto vestindo a peça, no cabide ou esticada numa superfície lisa.</p>
       <label className="drop" htmlFor="foto">
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round">
           <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
