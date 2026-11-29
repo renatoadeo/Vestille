@@ -172,7 +172,7 @@ nav.abas{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(i
 nav.abas .in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 nav.abas a{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:11px 0 12px;text-align:center;font-size:9px;font-weight:500;color:var(--muted);text-decoration:none}
 nav.abas a svg{width:20px;height:20px;stroke-width:1.2}
-nav.abas a span{padding-bottom:3px;border-bottom:1px solid transparent}
+nav.abas a span{padding-bottom:3px;border-bottom:1px solid transparent;padding-left:.1em}
 nav.abas a[aria-current="page"]{color:var(--ink)}
 nav.abas a[aria-current="page"] span{border-bottom-color:var(--ink)}
 
