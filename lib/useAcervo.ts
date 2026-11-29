@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { DESEJOS_EXEMPLO, PECAS_EXEMPLO, type Desejo, type Ocasiao, type Peca, type PecaNoLook, type Tipo } from "./data";
+import { DESEJOS_EXEMPLO, PECAS_EXEMPLO, type Desejo, type NovaPeca, type Ocasiao, type Peca, type PecaNoLook, type RegraUsuaria } from "./data";
+import { daPecaAntiga } from "./normalizar";
 import { supabase } from "./supabase";
 
 export interface LookSalvo {
@@ -14,11 +15,52 @@ interface Acervo {
   pecas: Peca[];
   desejos: Desejo[];
   salvos: LookSalvo[];
+  regras: RegraUsuaria[];
+}
+
+/** Converte dados gravados no modelo antigo (campo "tipo"); peças já no modelo novo passam direto. */
+function atualizar<T extends Peca>(lista: T[]): T[] {
+  return lista.flatMap((p) => {
+    if ((p as Partial<Peca>).tipo_slot) return [p];
+    const nova = daPecaAntiga(p as unknown as Parameters<typeof daPecaAntiga>[0]);
+    return nova ? [nova as unknown as T] : [];
+  });
+}
+
+/** Colunas comuns a peças e desejos. */
+function paraLinha(p: NovaPeca) {
+  return {
+    nome: p.nome,
+    categoria: p.categoria,
+    tipo_slot: p.tipo_slot,
+    subcategoria: p.subcategoria,
+    cor: p.cor,
+    padrao: p.padrao,
+    estacao: p.estacao,
+    ocasioes: p.ocasioes,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function daLinha(x: any): Peca {
+  return {
+    id: x.id,
+    nome: x.nome,
+    categoria: x.categoria,
+    tipo_slot: x.tipo_slot,
+    subcategoria: x.subcategoria ?? "",
+    cor: x.cor,
+    padrao: x.padrao ?? "liso",
+    estacao: x.estacao ?? "todas",
+    ocasioes: (x.ocasioes ?? []) as Ocasiao[],
+    status: x.status ?? "no guarda-roupa",
+    observacoes: x.observacoes ?? undefined,
+  };
 }
 
 const CHAVE_LOCAL = "vestille";
-const vazio: Acervo = { pecas: [], desejos: [], salvos: [] };
-const exemplos: Acervo = { pecas: PECAS_EXEMPLO, desejos: DESEJOS_EXEMPLO, salvos: [] };
+const vazio: Acervo = { pecas: [], desejos: [], salvos: [], regras: [] };
+const exemplos: Acervo = { pecas: PECAS_EXEMPLO, desejos: DESEJOS_EXEMPLO, salvos: [], regras: [] };
 
 function lerLocal(): Acervo {
   try {
@@ -28,7 +70,12 @@ function lerLocal(): Acervo {
       const salvos = (d.salvos ?? []).map((s: PecaNoLook[] | LookSalvo, i: number) =>
         Array.isArray(s) ? { id: `local-${i}`, pecas: s } : s,
       );
-      return { pecas: d.pecas ?? PECAS_EXEMPLO, desejos: d.desejos ?? DESEJOS_EXEMPLO, salvos };
+      return {
+        pecas: d.pecas ? atualizar<Peca>(d.pecas) : PECAS_EXEMPLO,
+        desejos: d.desejos ? atualizar<Desejo>(d.desejos) : DESEJOS_EXEMPLO,
+        salvos: salvos.map((l: LookSalvo) => ({ ...l, pecas: atualizar(l.pecas) })),
+        regras: d.regras ?? [],
+      };
     }
   } catch {}
   return exemplos;
@@ -53,14 +100,15 @@ export function useAcervo() {
   const [acervo, setAcervo] = useState<Acervo>(exemplos);
   const [erro, setErro] = useState<string | null>(null);
 
+  const [iniciado, setIniciado] = useState(false);
+  const [origem, setOrigem] = useState<"local" | "nuvem" | null>(null);
+  const uid = sessao?.user.id ?? null;
+
   // Sessão
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSessao(data.session);
-      if (!data.session) {
-        setAcervo(lerLocal());
-        setPronto(true);
-      }
+      setIniciado(true);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSessao(s));
     return () => sub.subscription.unsubscribe();
@@ -68,12 +116,13 @@ export function useAcervo() {
 
   // Carregar da nuvem
   const carregarNuvem = useCallback(async () => {
-    const [p, d, l] = await Promise.all([
+    const [p, d, l, r] = await Promise.all([
       supabase.from("pecas").select("*").order("created_at", { ascending: false }),
       supabase.from("desejos").select("*").order("created_at", { ascending: false }),
       supabase.from("looks").select("*").order("created_at", { ascending: false }),
+      supabase.from("user_rules").select("*").order("created_at"),
     ]);
-    if (p.error || d.error || l.error) {
+    if (p.error || d.error || l.error || r.error) {
       setErro("Não foi possível carregar seus dados. Verifique a internet e tente de novo.");
       return;
     }
@@ -85,39 +134,44 @@ export function useAcervo() {
     }
     setAcervo({
       pecas: p.data.map((x) => ({
-        id: x.id,
-        nome: x.nome,
-        tipo: x.tipo as Tipo,
-        cor: x.cor,
-        occ: x.ocasioes as Ocasiao[],
+        ...daLinha(x),
         foto: x.foto_path ? assinadas[x.foto_path] : undefined,
         fotoPath: x.foto_path ?? undefined,
       })),
-      desejos: d.data.map((x) => ({
+      desejos: d.data.map((x) => ({ ...daLinha(x), loja: x.loja, preco: x.preco ?? "" })),
+      salvos: l.data.map((x) => ({ id: x.id, pecas: atualizar(x.pecas as PecaNoLook[]) })),
+      regras: r.data.map((x) => ({
         id: x.id,
-        nome: x.nome,
-        tipo: x.tipo as Tipo,
-        cor: x.cor,
-        occ: x.ocasioes as Ocasiao[],
-        loja: x.loja,
-        preco: x.preco ?? "",
+        ocasiao: x.ocasiao,
+        acao: x.acao,
+        alvo: x.alvo,
+        mensagem: x.mensagem ?? undefined,
+        ativa: x.ativa,
       })),
-      salvos: l.data.map((x) => ({ id: x.id, pecas: x.pecas as PecaNoLook[] })),
     });
     setErro(null);
   }, []);
 
+  // Troca de conta: sem login usa o que está no aparelho; com login, a nuvem.
+  // Depende só do id do usuário, para a renovação automática da sessão não recarregar tudo.
   useEffect(() => {
-    if (!sessao) return;
+    if (!iniciado) return;
+    if (!uid) {
+      setAcervo(lerLocal());
+      setOrigem("local");
+      setPronto(true);
+      return;
+    }
+    setOrigem("nuvem");
     setPronto(false);
     setAcervo(vazio);
     carregarNuvem().finally(() => setPronto(true));
-  }, [sessao, carregarNuvem]);
+  }, [iniciado, uid, carregarNuvem]);
 
-  // Grava no aparelho quando não há login
+  // Grava no aparelho só o acervo local (nunca o da nuvem, nem o vazio da troca de conta)
   useEffect(() => {
-    if (pronto && !sessao) gravarLocal(acervo);
-  }, [acervo, pronto, sessao]);
+    if (pronto && origem === "local") gravarLocal(acervo);
+  }, [acervo, pronto, origem]);
 
   const nuvem = !!sessao;
   const falhou = (msg: string) => {
@@ -125,7 +179,7 @@ export function useAcervo() {
     if (nuvem) carregarNuvem();
   };
 
-  const adicionarPecas = async (novas: Omit<Peca, "id">[]) => {
+  const adicionarPecas = async (novas: NovaPeca[]) => {
     const comId = novas.map((n) => ({ ...n, id: novoId() }));
     setAcervo((a) => ({ ...a, pecas: [...comId, ...a.pecas] }));
     if (!nuvem) return;
@@ -136,7 +190,9 @@ export function useAcervo() {
         const { error } = await supabase.storage.from("fotos").upload(foto_path, await dataUrlParaBlob(p.foto), { contentType: "image/jpeg" });
         if (error) return falhou("A foto não foi enviada. Tente de novo.");
       }
-      const { error } = await supabase.from("pecas").insert({ id: p.id, nome: p.nome, tipo: p.tipo, cor: p.cor, ocasioes: p.occ, foto_path });
+      const { error } = await supabase
+        .from("pecas")
+        .insert({ id: p.id, ...paraLinha(p), status: p.status, observacoes: p.observacoes ?? null, foto_path });
       if (error) return falhou("A peça não foi salva. Tente de novo.");
     }
   };
@@ -150,12 +206,12 @@ export function useAcervo() {
   };
 
   const adicionarDesejo = async (d: Omit<Desejo, "id">) => {
-    const novo = { ...d, id: novoId(), foto: undefined, fotoPath: undefined };
+    const novo: Desejo = { ...d, id: novoId(), foto: undefined, fotoPath: undefined, status: "no guarda-roupa" };
     setAcervo((a) => ({ ...a, desejos: [...a.desejos, novo] }));
     if (!nuvem) return;
     const { error } = await supabase
       .from("desejos")
-      .insert({ id: novo.id, nome: novo.nome, tipo: novo.tipo, cor: novo.cor, ocasioes: novo.occ, loja: novo.loja, preco: novo.preco });
+      .insert({ id: novo.id, ...paraLinha(novo), loja: novo.loja, preco: novo.preco });
     if (error) falhou("O desejo não foi salvo. Tente de novo.");
   };
 

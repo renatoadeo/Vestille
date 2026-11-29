@@ -1,0 +1,1645 @@
+{
+ "origem": "Catálogo real anonimizado (81 peças, 32 looks curados) usado só para validar o motor.",
+ "pecas": [
+  {
+   "id": "top-preta",
+   "nome": "Camiseta preta",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camiseta",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-branca",
+   "nome": "Blusa branca manga curta",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "blusa manga curta",
+   "cor": "branco",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-bordo",
+   "nome": "Camiseta bordô",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camiseta",
+   "cor": "bordô",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-marrom",
+   "nome": "Camiseta marrom",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camiseta",
+   "cor": "marrom",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-polo-azul",
+   "nome": "Polo de uniforme azul-marinho",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "polo",
+   "cor": "azul-marinho",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Uniforme",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-polo-adv",
+   "nome": "Polo de uniforme marinho com logo",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "polo",
+   "cor": "azul-marinho",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Uniforme",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-polo-preta",
+   "nome": "Polo de uniforme preta",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "polo",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Uniforme",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-preta-tachas",
+   "nome": "Camiseta preta com detalhes",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camiseta",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-camisa-branca",
+   "nome": "Camisa branca",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camisa",
+   "cor": "branco",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-branca-ml",
+   "nome": "Blusa branca manga longa",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "blusa manga longa",
+   "cor": "branco",
+   "padrao": "liso",
+   "estacao": "meia-estação",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-camisa-branca-mc",
+   "nome": "Camisa branca manga curta",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camisa manga curta",
+   "cor": "branco",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-camisa-linho-bege",
+   "nome": "Camisa de linho bege",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camisa",
+   "cor": "bege",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-camisa-linho-cinza",
+   "nome": "Camisa de linho cinza",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camisa",
+   "cor": "cinza",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-regata-marinho",
+   "nome": "Regata marinho",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "regata",
+   "cor": "azul-marinho",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-camisa-marinho",
+   "nome": "Camisa marinho",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camisa",
+   "cor": "azul-marinho",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-estampa-bordo",
+   "nome": "Blusa estampada bordô",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "blusa",
+   "cor": "bordô",
+   "padrao": "estampado",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-listrada-pb",
+   "nome": "Blusa listrada preto e branco",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "blusa",
+   "cor": "preto",
+   "padrao": "listrado",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-verde-gola",
+   "nome": "Camiseta verde gola alta",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camiseta gola alta",
+   "cor": "verde",
+   "padrao": "liso",
+   "estacao": "meia-estação",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-bordo2",
+   "nome": "Camiseta bordô justa (nova)",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camiseta justa",
+   "cor": "bordô",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-preta2",
+   "nome": "Camiseta preta justa (nova)",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camiseta justa",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-marinho2",
+   "nome": "Camiseta azul-marinho (nova)",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camiseta",
+   "cor": "azul-marinho",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-pink",
+   "nome": "Blusa pink",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "blusa",
+   "cor": "pink",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-azul-listrada",
+   "nome": "Camisa azul listrada",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camisa",
+   "cor": "azul",
+   "padrao": "listrado",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-blusa-rosa",
+   "nome": "Blusa rosa",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "blusa",
+   "cor": "rosa",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-regata-rosa",
+   "nome": "Regata rosa",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "regata",
+   "cor": "rosa",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-camisa-rosa",
+   "nome": "Camisa rosa",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camisa",
+   "cor": "rosa",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-camisa-azul",
+   "nome": "Camisa azul",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camisa",
+   "cor": "azul",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-salvia",
+   "nome": "Camisa verde-sálvia",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camisa",
+   "cor": "verde-sálvia",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-verde-agua",
+   "nome": "Blusa verde-água",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "blusa",
+   "cor": "verde-água",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-camisa-verde-agua",
+   "nome": "Camisa verde-água",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camisa",
+   "cor": "verde-água",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "top-camisa-verde",
+   "nome": "Camisa verde",
+   "categoria": "parte de cima",
+   "tipo_slot": "top",
+   "subcategoria": "camisa",
+   "cor": "verde",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Passeio",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "vest-vinho",
+   "nome": "Vestido vinho",
+   "categoria": "vestido",
+   "tipo_slot": "dress",
+   "subcategoria": "vestido",
+   "cor": "vinho",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "vest-poa",
+   "nome": "Vestido marrom de poá",
+   "categoria": "vestido",
+   "tipo_slot": "dress",
+   "subcategoria": "vestido",
+   "cor": "marrom",
+   "padrao": "poá",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "vest-verde",
+   "nome": "Vestido verde",
+   "categoria": "vestido",
+   "tipo_slot": "dress",
+   "subcategoria": "vestido",
+   "cor": "verde",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "vest-cetim",
+   "nome": "Vestido longo cetim marrom-chocolate",
+   "categoria": "vestido",
+   "tipo_slot": "dress",
+   "subcategoria": "vestido longo",
+   "cor": "marrom",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "vest-midi",
+   "nome": "Vestido midi preto gola alta",
+   "categoria": "vestido",
+   "tipo_slot": "dress",
+   "subcategoria": "vestido midi gola alta",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "meia-estação",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-preta",
+   "nome": "Calça preta",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-grafite",
+   "nome": "Calça grafite",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça",
+   "cor": "grafite",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-bordo",
+   "nome": "Calça bordô",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça",
+   "cor": "bordô",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-marfim",
+   "nome": "Calça creme",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça",
+   "cor": "creme",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-bege",
+   "nome": "Calça bege",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça",
+   "cor": "bege",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-jeans",
+   "nome": "Jeans escuro",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça jeans",
+   "cor": "azul-escuro",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Passeio",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-marrom",
+   "nome": "Calça marrom alfaiataria com pregas",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça alfaiataria com pregas",
+   "cor": "marrom",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-caramelo",
+   "nome": "Calça caramelo alfaiataria com pregas",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça alfaiataria com pregas",
+   "cor": "caramelo",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-preta2",
+   "nome": "Calça preta alfaiataria com pregas",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça alfaiataria com pregas",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-chumbo",
+   "nome": "Calça cinza chumbo",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça de pregas",
+   "cor": "chumbo",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-pantalona-branca",
+   "nome": "Pantalona branca",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "pantalona",
+   "cor": "branco",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-rosa",
+   "nome": "Calça rosa",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça",
+   "cor": "rosa",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-jeans-preto",
+   "nome": "Jeans preto reto",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça jeans reta",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Passeio",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-jeans-preto-largo",
+   "nome": "Jeans preto largo",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça jeans larga",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Passeio",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-jeans-medio",
+   "nome": "Jeans azul médio",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça jeans",
+   "cor": "azul",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Passeio",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-legging",
+   "nome": "Legging preta",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "legging",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Dia a dia",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-saia-xadrez",
+   "nome": "Saia lápis xadrez preto e branco",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "saia lápis",
+   "cor": "preto",
+   "padrao": "xadrez",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-saia-pdp",
+   "nome": "Saia lápis pied-de-poule cinza",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "saia lápis",
+   "cor": "cinza",
+   "padrao": "xadrez",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-saia-listrada",
+   "nome": "Saia lápis listrada preto e cinza",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "saia lápis",
+   "cor": "preto",
+   "padrao": "listrado",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-azulmarinho",
+   "nome": "Calça alfaiataria azul-marinho",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça alfaiataria",
+   "cor": "azul-marinho",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-jeans-claro",
+   "nome": "Jeans azul claro wide leg",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça jeans wide leg",
+   "cor": "azul-claro",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Passeio",
+    "Dia a dia",
+    "Uniforme"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bl-cinza",
+   "nome": "Blazer cinza",
+   "categoria": "blazer",
+   "tipo_slot": "bl",
+   "subcategoria": "blazer",
+   "cor": "cinza",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bl-tweed",
+   "nome": "Blazer tweed azul e branco",
+   "categoria": "blazer",
+   "tipo_slot": "bl",
+   "subcategoria": "blazer",
+   "cor": "azul",
+   "padrao": "xadrez",
+   "estacao": "meia-estação",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bl-xadrez",
+   "nome": "Blazer xadrez príncipe-de-gales",
+   "categoria": "blazer",
+   "tipo_slot": "bl",
+   "subcategoria": "blazer",
+   "cor": "marrom",
+   "padrao": "xadrez",
+   "estacao": "meia-estação",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bl-preto",
+   "nome": "Blazer preto",
+   "categoria": "blazer",
+   "tipo_slot": "bl",
+   "subcategoria": "blazer",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-bota-montaria",
+   "nome": "Bota de montaria marrom",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "bota de montaria",
+   "cor": "marrom",
+   "padrao": "liso",
+   "estacao": "frio",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-sandalia-preta",
+   "nome": "Sandália preta salto bloco",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "sandália salto bloco",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-scarpin-preto",
+   "nome": "Scarpin preto verniz",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "scarpin",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-slingback-bordo",
+   "nome": "Slingback bordô verniz",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "slingback",
+   "cor": "bordô",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-slingback-preto",
+   "nome": "Slingback preto baixo",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "slingback salto baixo",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Dia a dia",
+    "Uniforme",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-scarpin-bicolor",
+   "nome": "Scarpin bicolor (marfim e preto)",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "scarpin bicolor",
+   "cor": "creme",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-mule",
+   "nome": "Mule marrom com fivela",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "mule com fivela",
+   "cor": "marrom",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Trabalho",
+    "Dia a dia",
+    "Reunião executiva"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-sandalia-dourada",
+   "nome": "Sandália dourada de tiras",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "sandália de tiras",
+   "cor": "dourado",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Igreja",
+    "Evento",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-sandalia-prata",
+   "nome": "Sandália prata de tiras",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "sandália de tiras",
+   "cor": "prata",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-sandalia-nude",
+   "nome": "Sandália nude tiras cruzadas",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "sandália tiras cruzadas",
+   "cor": "nude",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Trabalho",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-sandalia-strass",
+   "nome": "Sandália preta com strass",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "sandália com strass",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-sandalia-no",
+   "nome": "Sandália nude com nó",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "sandália com nó",
+   "cor": "nude",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Igreja",
+    "Evento",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-coturno",
+   "nome": "Coturno marrom",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "coturno",
+   "cor": "marrom",
+   "padrao": "liso",
+   "estacao": "frio",
+   "ocasioes": [
+    "Trabalho",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-bota-preta",
+   "nome": "Bota preta cano curto",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "bota cano curto",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "frio",
+   "ocasioes": [
+    "Dia a dia",
+    "Trabalho",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-mocassim",
+   "nome": "Mocassim marrom",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "mocassim",
+   "cor": "marrom",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Uniforme",
+    "Trabalho",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-rasteira-offwhite",
+   "nome": "Rasteira off-white",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "rasteira",
+   "cor": "off-white",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Dia a dia",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-rasteira-caramelo",
+   "nome": "Rasteira caramelo trançada",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "rasteira trançada",
+   "cor": "caramelo",
+   "padrao": "liso",
+   "estacao": "calor",
+   "ocasioes": [
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-sapatilha-caramelo",
+   "nome": "Sapatilha caramelo slingback",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "sapatilha slingback",
+   "cor": "caramelo",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Uniforme",
+    "Dia a dia",
+    "Trabalho"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-allstar",
+   "nome": "All Star",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "tênis casual",
+   "cor": "branco",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Dia a dia",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-fila",
+   "nome": "Fila Racer T2 Xtreme (tênis de corrida)",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "tênis de corrida",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Dia a dia",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  }
+ ],
+ "looks": [
+  {
+   "nome": "Passeio com a família",
+   "ocasiao": "Passeio",
+   "top": "top-branca",
+   "bot": "bot-legging",
+   "bl": null,
+   "shoe": "sap-allstar"
+  },
+  {
+   "nome": "Poder em preto e bordô",
+   "ocasiao": "Reunião executiva",
+   "top": "top-bordo",
+   "bot": "bot-preta",
+   "bl": "bl-preto",
+   "shoe": "sap-slingback-bordo"
+  },
+  {
+   "nome": "Chumbo e camisa branca",
+   "ocasiao": "Reunião executiva",
+   "top": "top-camisa-branca",
+   "bot": "bot-chumbo",
+   "bl": "bl-preto",
+   "shoe": "sap-scarpin-preto"
+  },
+  {
+   "nome": "Bege com príncipe-de-gales",
+   "ocasiao": "Reunião executiva",
+   "top": "top-branca-ml",
+   "bot": "bot-bege",
+   "bl": "bl-xadrez",
+   "shoe": "sap-scarpin-bicolor"
+  },
+  {
+   "nome": "Creme e marrom",
+   "ocasiao": "Reunião executiva",
+   "top": "top-marrom",
+   "bot": "bot-marfim",
+   "bl": "bl-preto",
+   "shoe": "sap-scarpin-bicolor"
+  },
+  {
+   "nome": "Calça bordô com blazer preto",
+   "ocasiao": "Reunião executiva",
+   "top": "top-branca",
+   "bot": "bot-bordo",
+   "bl": "bl-preto",
+   "shoe": "sap-scarpin-preto"
+  },
+  {
+   "nome": "Pantalona branca e preto",
+   "ocasiao": "Reunião executiva",
+   "top": "top-preta",
+   "bot": "bot-pantalona-branca",
+   "bl": "bl-preto",
+   "shoe": "sap-scarpin-preto"
+  },
+  {
+   "nome": "Vestido vinho com blazer",
+   "ocasiao": "Reunião executiva",
+   "top": "vest-vinho",
+   "bot": null,
+   "bl": "bl-preto",
+   "shoe": "sap-scarpin-preto"
+  },
+  {
+   "nome": "Trabalho executiva",
+   "ocasiao": "Trabalho",
+   "top": "top-bordo",
+   "bot": "bot-preta",
+   "bl": "bl-cinza",
+   "shoe": "sap-slingback-bordo"
+  },
+  {
+   "nome": "Evento do trabalho",
+   "ocasiao": "Evento",
+   "top": "top-marrom",
+   "bot": "bot-marfim",
+   "bl": "bl-xadrez",
+   "shoe": "sap-scarpin-bicolor"
+  },
+  {
+   "nome": "Passeio em família",
+   "ocasiao": "Passeio",
+   "top": "top-azul-listrada",
+   "bot": "bot-jeans",
+   "bl": null,
+   "shoe": "sap-mocassim"
+  },
+  {
+   "nome": "Igreja com saia e blazer",
+   "ocasiao": "Igreja",
+   "top": "top-branca-ml",
+   "bot": "bot-saia-pdp",
+   "bl": "bl-preto",
+   "shoe": "sap-scarpin-preto"
+  },
+  {
+   "nome": "Igreja com saia listrada",
+   "ocasiao": "Igreja",
+   "top": "top-bordo",
+   "bot": "bot-saia-listrada",
+   "bl": null,
+   "shoe": "sap-slingback-bordo"
+  },
+  {
+   "nome": "Igreja com saia xadrez",
+   "ocasiao": "Igreja",
+   "top": "top-branca",
+   "bot": "bot-saia-xadrez",
+   "bl": "bl-preto",
+   "shoe": "sap-scarpin-preto"
+  },
+  {
+   "nome": "Saia e camisa branca",
+   "ocasiao": "Reunião executiva",
+   "top": "top-camisa-branca",
+   "bot": "bot-saia-listrada",
+   "bl": "bl-preto",
+   "shoe": "sap-scarpin-preto"
+  },
+  {
+   "nome": "Azul-marinho e cinza",
+   "ocasiao": "Reunião executiva",
+   "top": "top-branca-ml",
+   "bot": "bot-azulmarinho",
+   "bl": "bl-cinza",
+   "shoe": "sap-scarpin-preto"
+  },
+  {
+   "nome": "Azul-marinho com príncipe-de-gales",
+   "ocasiao": "Trabalho",
+   "top": "top-branca",
+   "bot": "bot-azulmarinho",
+   "bl": "bl-xadrez",
+   "shoe": "sap-scarpin-bicolor"
+  },
+  {
+   "nome": "Jeans claro no passeio",
+   "ocasiao": "Passeio",
+   "top": "top-branca",
+   "bot": "bot-jeans-claro",
+   "bl": null,
+   "shoe": "sap-mocassim"
+  },
+  {
+   "nome": "Dia de uniforme",
+   "ocasiao": "Uniforme",
+   "top": "top-polo-azul",
+   "bot": "bot-preta",
+   "bl": null,
+   "shoe": "sap-mocassim"
+  },
+  {
+   "nome": "Uniforme com polo preta",
+   "ocasiao": "Uniforme",
+   "top": "top-polo-preta",
+   "bot": "bot-jeans",
+   "bl": null,
+   "shoe": "sap-mocassim"
+  },
+  {
+   "nome": "Dia a dia",
+   "ocasiao": "Dia a dia",
+   "top": "top-branca",
+   "bot": "bot-bege",
+   "bl": "bl-xadrez",
+   "shoe": "sap-scarpin-bicolor"
+  },
+  {
+   "nome": "Trabalho clássico",
+   "ocasiao": "Trabalho",
+   "top": "top-preta",
+   "bot": "bot-chumbo",
+   "bl": "bl-tweed",
+   "shoe": "sap-scarpin-preto"
+  },
+  {
+   "nome": "Reunião com pais",
+   "ocasiao": "Trabalho",
+   "top": "top-marrom",
+   "bot": "bot-bege",
+   "bl": "bl-tweed",
+   "shoe": "sap-scarpin-bicolor"
+  },
+  {
+   "nome": "Elegante com bordô",
+   "ocasiao": "Trabalho",
+   "top": "top-branca",
+   "bot": "bot-bordo",
+   "bl": "bl-cinza",
+   "shoe": "sap-scarpin-preto"
+  },
+  {
+   "nome": "Outono com caramelo",
+   "ocasiao": "Trabalho",
+   "top": "top-preta",
+   "bot": "bot-caramelo",
+   "bl": "bl-xadrez",
+   "shoe": "sap-bota-montaria"
+  },
+  {
+   "nome": "Linho para o calor",
+   "ocasiao": "Passeio",
+   "top": "top-camisa-linho-bege",
+   "bot": "bot-pantalona-branca",
+   "bl": null,
+   "shoe": "sap-rasteira-caramelo"
+  },
+  {
+   "nome": "Igreja com vestido vinho",
+   "ocasiao": "Igreja",
+   "top": "vest-vinho",
+   "bot": null,
+   "bl": null,
+   "shoe": "sap-sandalia-no"
+  },
+  {
+   "nome": "Vestido de poá no trabalho",
+   "ocasiao": "Trabalho",
+   "top": "vest-poa",
+   "bot": null,
+   "bl": "bl-preto",
+   "shoe": "sap-mule"
+  },
+  {
+   "nome": "Midi preto com blazer cinza",
+   "ocasiao": "Reunião executiva",
+   "top": "vest-midi",
+   "bot": null,
+   "bl": "bl-cinza",
+   "shoe": "sap-scarpin-preto"
+  },
+  {
+   "nome": "Cetim marrom na igreja",
+   "ocasiao": "Igreja",
+   "top": "vest-cetim",
+   "bot": null,
+   "bl": null,
+   "shoe": "sap-sandalia-nude"
+  },
+  {
+   "nome": "Calça marrom e bordô",
+   "ocasiao": "Trabalho",
+   "top": "top-bordo2",
+   "bot": "bot-marrom",
+   "bl": "bl-preto",
+   "shoe": "sap-mule"
+  },
+  {
+   "nome": "Vestido verde para passear",
+   "ocasiao": "Passeio",
+   "top": "vest-verde",
+   "bot": null,
+   "bl": null,
+   "shoe": "sap-rasteira-caramelo"
+  }
+ ]
+}
