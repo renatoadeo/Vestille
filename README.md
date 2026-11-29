@@ -9,14 +9,16 @@ npm install
 npm run dev
 ```
 
-## Estado atual (fase 1)
+## Modelo de dados
 
-- Guarda-roupa, looks por ocasião, cadastro por foto e lista de desejos.
-- Dados ficam no próprio aparelho (localStorage).
-- A IA de cadastro, a leitura de prints e a busca de peças parecidas ainda são simuladas (procure `TODO` no código).
+Cada peça tem atributos estruturados (`lib/data.ts`): categoria, `tipo_slot` (top, dress, bot, bl, shoe), subcategoria, cor, padrão, estação, ocasiões e status (`no guarda-roupa` ou `a caminho`). Regras personalizadas ficam na tabela `user_rules`. As migrações do banco estão em `supabase/migrations/`.
+
+`lib/normalizar.ts` converte textos livres (planilhas, IA, dados antigos do aparelho) para esse vocabulário.
 
 ## Próximos passos
 
-- Supabase: login, banco e fotos.
-- IA de visão para identificar peças e ler prints de pedidos.
-- Links de afiliado Shopee e Mercado Livre.
+- Motor de regras generalizado (regras universais + `user_rules`), validado com os 32 looks do protótipo.
+- Palco do look com 4 slots, "Looks com esta peça" e peças vetadas esmaecidas.
+- Remoção de fundo no navegador e cadastro por foto/print com IA.
+
+Vestille — Um produto [Mercadoria Livre](https://mercadorialivre.com.br).

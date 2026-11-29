@@ -2,24 +2,33 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  CATEGORIA,
+  CATEGORIAS,
   CORES,
+  ESTACOES,
   FILTROS,
   OCASIOES,
-  SHAPES,
-  TIPO_NOME,
+  PADROES,
+  ROTULO_CATEGORIA,
+  SLOT_DA_CATEGORIA,
+  STATUS,
+  SUBCATEGORIAS,
   lojaUrl,
+  type Categoria,
   type Desejo,
+  type Estacao,
   type Loja,
+  type NovaPeca,
   type Ocasiao,
+  type Padrao,
   type Peca,
   type PecaNoLook,
-  type Tipo,
+  type Status,
 } from "@/lib/data";
 import { explicarLook, gerarLooks } from "@/lib/looks";
 import { supabase } from "@/lib/supabase";
 import { useAcervo, type LookSalvo } from "@/lib/useAcervo";
 import { Logo, Thumb } from "./Thumb";
+import { Assinatura } from "./RegistrarSW";
 
 type Aba = "guarda-roupa" | "looks" | "adicionar" | "desejos";
 const ABAS: Aba[] = ["guarda-roupa", "looks", "adicionar", "desejos"];
@@ -132,6 +141,7 @@ export default function VestilleApp() {
               {aba === "desejos" && <Desejos desejos={acervo.desejos} remover={acervo.removerDesejo} />}
             </>
           )}
+          <Assinatura />
         </main>
       </div>
 
@@ -256,6 +266,7 @@ function Conta({ email, fechar }: { email?: string; fechar: () => void }) {
                 Cancelar
               </button>
             </div>
+            <Assinatura />
           </form>
         )}
       </div>
@@ -266,7 +277,7 @@ function Conta({ email, fechar }: { email?: string; fechar: () => void }) {
 /* ---------------- Guarda-roupa ---------------- */
 function GuardaRoupa({ pecas, abrir }: { pecas: Peca[]; abrir: (p: Peca) => void }) {
   const [filtro, setFiltro] = useState("Tudo");
-  const lista = pecas.filter((p) => filtro === "Tudo" || CATEGORIA[p.tipo] === filtro);
+  const lista = pecas.filter((p) => filtro === "Tudo" || ROTULO_CATEGORIA[p.categoria] === filtro);
   if (!pecas.length)
     return (
       <>
@@ -294,7 +305,7 @@ function GuardaRoupa({ pecas, abrir }: { pecas: Peca[]; abrir: (p: Peca) => void
         <div className="grid">
           {lista.map((p) => (
             <button key={p.id} className="item" onClick={() => abrir(p)}>
-              <Thumb peca={p} />
+              <Thumb peca={p}>{p.status === "a caminho" && <span className="missing">a caminho</span>}</Thumb>
               <span className="nm">{p.nome}</span>
               <span className="meta">{p.cor}</span>
             </button>
@@ -412,7 +423,7 @@ function CartaoLook({ pecas, ocasiao, children }: { pecas: PecaNoLook[]; ocasiao
 }
 
 /* ---------------- Adicionar ---------------- */
-function Adicionar({ salvar }: { salvar: (p: Omit<Peca, "id">[]) => void }) {
+function Adicionar({ salvar }: { salvar: (p: NovaPeca[]) => void }) {
   const [rascunho, setRascunho] = useState<Peca | null>(null);
   const [analisando, setAnalisando] = useState(false);
   const [lendoPrint, setLendoPrint] = useState(false);
@@ -420,7 +431,19 @@ function Adicionar({ salvar }: { salvar: (p: Omit<Peca, "id">[]) => void }) {
   const aoEscolherFoto = async (file?: File) => {
     if (!file) return;
     const foto = await reduzirFoto(file);
-    setRascunho({ id: "rascunho", foto, nome: "Nova peça", tipo: "camiseta", cor: "preto", occ: ["Dia a dia"] });
+    setRascunho({
+      id: "rascunho",
+      foto,
+      nome: "Nova peça",
+      categoria: "parte de cima",
+      tipo_slot: "top",
+      subcategoria: "camiseta",
+      cor: "preto",
+      padrao: "liso",
+      estacao: "todas",
+      ocasioes: ["Dia a dia"],
+      status: "no guarda-roupa",
+    });
     setAnalisando(true);
     // TODO: trocar pela análise real com IA (fase 1b)
     setTimeout(() => setAnalisando(false), 1200);
@@ -454,14 +477,36 @@ function Adicionar({ salvar }: { salvar: (p: Omit<Peca, "id">[]) => void }) {
             <input type="text" id="d-nome" value={rascunho.nome} onChange={(e) => mudar({ nome: e.target.value })} />
           </label>
           <label className="f">
-            Tipo
-            <select id="d-tipo" value={rascunho.tipo} onChange={(e) => mudar({ tipo: e.target.value as Tipo })}>
-              {(Object.keys(SHAPES) as Tipo[]).map((k) => (
-                <option key={k} value={k}>
-                  {TIPO_NOME[k]}
+            Categoria
+            <select
+              id="d-categoria"
+              value={rascunho.categoria}
+              onChange={(e) => {
+                const categoria = e.target.value as Categoria;
+                mudar({ categoria, tipo_slot: SLOT_DA_CATEGORIA[categoria], subcategoria: SUBCATEGORIAS[categoria][0] });
+              }}
+            >
+              {CATEGORIAS.map((c) => (
+                <option key={c} value={c}>
+                  {ROTULO_CATEGORIA[c]}
                 </option>
               ))}
             </select>
+          </label>
+          <label className="f">
+            Tipo de peça
+            <input
+              type="text"
+              id="d-sub"
+              list="subcategorias"
+              value={rascunho.subcategoria}
+              onChange={(e) => mudar({ subcategoria: e.target.value })}
+            />
+            <datalist id="subcategorias">
+              {SUBCATEGORIAS[rascunho.categoria].map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
           </label>
           <label className="f">
             Cor
@@ -471,14 +516,49 @@ function Adicionar({ salvar }: { salvar: (p: Omit<Peca, "id">[]) => void }) {
               ))}
             </select>
           </label>
-          <label className="f full">
-            Ocasião
-            <select id="d-occ" value={rascunho.occ[0]} onChange={(e) => mudar({ occ: [e.target.value as Ocasiao] })}>
-              {OCASIOES.map((o) => (
-                <option key={o}>{o}</option>
+          <label className="f">
+            Padrão
+            <select id="d-padrao" value={rascunho.padrao} onChange={(e) => mudar({ padrao: e.target.value as Padrao })}>
+              {PADROES.map((k) => (
+                <option key={k}>{k}</option>
               ))}
             </select>
           </label>
+          <label className="f">
+            Estação
+            <select id="d-estacao" value={rascunho.estacao} onChange={(e) => mudar({ estacao: e.target.value as Estacao })}>
+              {ESTACOES.map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </label>
+          <label className="f">
+            Situação
+            <select id="d-status" value={rascunho.status} onChange={(e) => mudar({ status: e.target.value as Status })}>
+              {STATUS.map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="f full ocs">
+            <legend>Ocasiões</legend>
+            <div className="chips">
+              {OCASIOES.map((o) => {
+                const marcada = rascunho.ocasioes.includes(o);
+                return (
+                  <button
+                    key={o}
+                    type="button"
+                    className="chip"
+                    aria-pressed={marcada}
+                    onClick={() => mudar({ ocasioes: marcada ? rascunho.ocasioes.filter((x) => x !== o) : [...rascunho.ocasioes, o] })}
+                  >
+                    {o}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
         </div>
         <div className="row">
           <button className="btn" onClick={() => {
@@ -529,10 +609,12 @@ function Adicionar({ salvar }: { salvar: (p: Omit<Peca, "id">[]) => void }) {
             setLendoPrint(true);
             // TODO: leitura real do print com IA (fase 1b). Hoje importa peças de exemplo.
             setTimeout(() => {
+              // Peças de pedido entram como "a caminho" até chegarem.
+              const base = { padrao: "liso", estacao: "todas", status: "a caminho" } as const;
               salvar([
-                { nome: "Blusa canelada", tipo: "camiseta", cor: "preto", occ: ["Dia a dia", "Trabalho"] },
-                { nome: "Calça wide leg", tipo: "calca", cor: "bege", occ: ["Trabalho"] },
-                { nome: "Tênis casual", tipo: "calcado", cor: "preto", occ: ["Dia a dia"] },
+                { ...base, nome: "Blusa canelada", categoria: "parte de cima", tipo_slot: "top", subcategoria: "blusa", cor: "preto", ocasioes: ["Dia a dia", "Trabalho"] },
+                { ...base, nome: "Calça wide leg", categoria: "parte de baixo", tipo_slot: "bot", subcategoria: "calça", cor: "bege", ocasioes: ["Trabalho"] },
+                { ...base, nome: "Tênis casual", categoria: "sapato", tipo_slot: "shoe", subcategoria: "tênis", cor: "preto", ocasioes: ["Dia a dia"] },
               ]);
             }, 1400);
           }}
@@ -616,7 +698,9 @@ function DetalhePeca({
         </div>
         <h2>{peca.nome}</h2>
         <p className="lead">
-          {CATEGORIA[peca.tipo]} · {peca.cor} · {peca.occ.join(", ")}
+          {peca.subcategoria} · {peca.cor}
+          {peca.padrao !== "liso" && ` ${peca.padrao}`} · {peca.ocasioes.join(", ")}
+          {peca.status === "a caminho" && " · a caminho"}
         </p>
         <div className="row">
           <button

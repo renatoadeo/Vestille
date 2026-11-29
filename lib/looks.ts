@@ -1,4 +1,6 @@
-import { GRUPO, NEUTRAS, type Ocasiao, type PecaNoLook } from "./data";
+import { NEUTRAS, type Ocasiao, type PecaNoLook } from "./data";
+
+// Versão provisória: o motor de regras completo (regras universais, regras por usuária e sapato sugerido) entra no passo 2.
 
 const sortear = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
@@ -7,12 +9,12 @@ function combinam(cores: string[]) {
   return fortes.size <= 1;
 }
 
-/** Monta até 3 looks com regras simples de estrutura, cor e ocasião. */
+/** Monta até 3 looks: parte de cima e de baixo (ou vestido), sapato e, às vezes, blazer. */
 export function gerarLooks(pool: PecaNoLook[], ocasiao: Ocasiao): PecaNoLook[][] {
-  const daOcasiao = pool.filter((p) => p.occ.includes(ocasiao));
-  const por = (g: string) => daOcasiao.filter((p) => GRUPO[p.tipo] === g);
-  const tops = por("top"), baixos = por("bottom"), vestidos = por("dress");
-  const calcados = por("shoe"), casacos = por("casaco"), acessorios = por("acc");
+  const daOcasiao = pool.filter((p) => p.ocasioes.includes(ocasiao));
+  const por = (s: string) => daOcasiao.filter((p) => p.tipo_slot === s);
+  const tops = por("top"), baixos = por("bot"), vestidos = por("dress");
+  const sapatos = por("shoe"), blazers = por("bl");
 
   const looks: PecaNoLook[][] = [];
   const vistos = new Set<string>();
@@ -21,9 +23,9 @@ export function gerarLooks(pool: PecaNoLook[], ocasiao: Ocasiao): PecaNoLook[][]
     if (vestidos.length && (Math.random() < 0.35 || !tops.length || !baixos.length)) pecas = [sortear(vestidos)];
     else if (tops.length && baixos.length) pecas = [sortear(tops), sortear(baixos)];
     else break;
-    if (calcados.length) pecas.push(sortear(calcados));
-    if (casacos.length && Math.random() < 0.5) pecas.push(sortear(casacos));
-    else if (acessorios.length && Math.random() < 0.6) pecas.push(sortear(acessorios));
+    if (blazers.length && Math.random() < 0.5) pecas.push(sortear(blazers));
+    if (!sapatos.length) break; // sapato é obrigatório no look
+    pecas.push(sortear(sapatos));
 
     const chave = pecas.map((p) => p.id).sort().join("-");
     if (vistos.has(chave) || !combinam(pecas.map((p) => p.cor))) continue;

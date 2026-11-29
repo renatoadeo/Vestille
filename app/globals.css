@@ -99,3 +99,8 @@ label.opt{cursor:pointer}
 .erro{color:#B8352F;font-size:13px;margin:8px 0 0}
 .empty a{color:var(--tag)}
 input[type=email]{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+fieldset.ocs{border:0;padding:0;margin:0;min-width:0}
+fieldset.ocs legend{padding:0;margin-bottom:6px;font-size:12.5px;color:var(--muted)}
+.ocs .chips{flex-wrap:wrap;margin-bottom:0}
+.assinatura{margin:28px 0 0;text-align:center;font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.assinatura a{color:inherit}

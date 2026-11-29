@@ -1,4 +1,4 @@
-import { CORES, SHAPES, type Peca } from "@/lib/data";
+import { CORES, SHAPES, formaDaPeca, type Peca } from "@/lib/data";
 
 export function Thumb({ peca, children }: { peca: Peca; children?: React.ReactNode }) {
   if (peca.foto) {
@@ -14,11 +14,11 @@ export function Thumb({ peca, children }: { peca: Peca; children?: React.ReactNo
     <div className="thumb">
       <svg viewBox="0 0 100 100" role="img" aria-label={peca.nome}>
         <g
-          fill={CORES[peca.cor] ?? "#999"}
+          fill={CORES[peca.cor]?.hex ?? "#999"}
           stroke="var(--ink)"
           strokeWidth={1.6}
           strokeLinejoin="round"
-          dangerouslySetInnerHTML={{ __html: SHAPES[peca.tipo] }}
+          dangerouslySetInnerHTML={{ __html: SHAPES[formaDaPeca(peca)] }}
         />
       </svg>
       {children}
