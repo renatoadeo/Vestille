@@ -4,12 +4,12 @@
    chamada final e rodapé) na linguagem de galeria do Vestille: cantos retos, linhas de 1px, papel e champagne.
    As fotos de campanha ficam em /public/images/landing/. Enquanto um arquivo não existir, o quadro mostra
    um fallback editorial (moldura fina com o monograma), então a página nunca aparece quebrada.
-   Tamanhos sugeridos: hero-closet.jpg 1600×2000 (4:5); step-*.jpg 1200×1500 (4:5). */
+   Proporção 3:4 (sugestão: 1200×1600 ou maior). */
 import { useState } from "react";
 import type { Peca } from "@/lib/data";
 import { Logo, Monograma, Thumb } from "./Thumb";
 
-function Quadro({ src, legenda, className }: { src: string; legenda: string; className?: string }) {
+function Quadro({ src, legenda, alt, className }: { src: string; legenda: string; alt: string; className?: string }) {
   const [falhou, setFalhou] = useState(false);
   return (
     <figure className={`quadro ${className ?? ""}`}>
@@ -20,7 +20,7 @@ function Quadro({ src, legenda, className }: { src: string; legenda: string; cla
         </div>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={legenda} loading="lazy" decoding="async" onError={() => setFalhou(true)} />
+        <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFalhou(true)} />
       )}
     </figure>
   );
@@ -64,6 +64,7 @@ const PASSOS = [
     texto: "Fotos, prints de pedidos ou kits inteiros. O fundo sai sozinho e a IA preenche cor, categoria e ocasião. Você só confere.",
     src: "/images/landing/step-flatlay.jpg",
     legenda: "Flat-lay",
+    alt: "Flat-lay de alfaiataria sobre uma mesa de pedra: blazer, calça, camisa, camiseta e sapatos",
   },
   {
     n: "02",
@@ -71,6 +72,7 @@ const PASSOS = [
     texto: "Um motor de regras próprio combina cores, ocasiões e clima. Peça um look para hoje ou parta da peça que você quer usar.",
     src: "/images/landing/step-editorial.jpg",
     legenda: "Editorial",
+    alt: "Retrato editorial numa galeria de pedra: blazer bege, camisa branca e calça marinho",
   },
   {
     n: "03",
@@ -78,6 +80,7 @@ const PASSOS = [
     texto: "Sete dias sem repetir peças e uma mala enxuta com checklist. O Raio-X mostra o que trabalha e o que está parado.",
     src: "/images/landing/step-luggage.jpg",
     legenda: "Mala",
+    alt: "Mala de bordo aberta com peças dobradas e um par de sapatos ao lado",
   },
 ];
 
@@ -122,7 +125,12 @@ export function Landing({ pecas, entrar }: { pecas: Peca[]; entrar: () => void }
             <p className="l-nota">Grátis. Entrada sem senha, por link no e-mail.</p>
           </div>
           <div className="l-hero-arte">
-            <Quadro src="/images/landing/hero-closet.jpg" legenda="Closet" className="l-hero-foto" />
+            <Quadro
+              src="/images/landing/hero-closet.jpg"
+              legenda="Closet"
+              alt="Closet arquitetônico em tons de pedra, com roupas neutras penduradas e sapatos alinhados"
+              className="l-hero-foto"
+            />
             <Mockup pecas={pecas} />
           </div>
         </section>
@@ -153,7 +161,7 @@ export function Landing({ pecas, entrar }: { pecas: Peca[]; entrar: () => void }
           <ol>
             {PASSOS.map((p, i) => (
               <li key={p.n} className={i % 2 ? "inverso" : undefined}>
-                <Quadro src={p.src} legenda={p.legenda} />
+                <Quadro src={p.src} legenda={p.legenda} alt={p.alt} />
                 <div className="l-passo-texto">
                   <span className="l-num">{p.n}</span>
                   <h2>{p.titulo}</h2>
