@@ -92,12 +92,12 @@ export default function VestilleApp() {
             <button className="link" onClick={() => setContaAberta(true)}>
               Entre
             </button>{" "}
-            para guardar seu guarda-roupa na nuvem.
+            para guardar seu closet na nuvem.
           </p>
         )}
         <main>
           {!acervo.pronto ? (
-            <p className="empty">Carregando seu guarda-roupa…</p>
+            <p className="empty">Carregando seu closet…</p>
           ) : (
             <>
               {aba === "guarda-roupa" && (
@@ -266,7 +266,7 @@ function Conta({ email, fechar }: { email?: string; fechar: () => void }) {
         {email ? (
           <>
             <h2>Minha conta</h2>
-            <p className="lead">Conectado como {email}. Seu guarda-roupa fica salvo na nuvem.</p>
+            <p className="lead">Conectado como {email}. Seu closet fica salvo na nuvem.</p>
             <div className="row">
               <button
                 className="btn ghost"
@@ -323,7 +323,7 @@ function GuardaRoupa({ pecas, abrir }: { pecas: Peca[]; abrir: (p: Peca) => void
   if (!pecas.length)
     return (
       <>
-        <h1>Seu guarda-roupa</h1>
+        <h1>Seu closet</h1>
         <p className="empty">
           Ainda não há peças aqui. <a href="#adicionar">Adicione a primeira</a> com uma foto.
         </p>
@@ -331,7 +331,7 @@ function GuardaRoupa({ pecas, abrir }: { pecas: Peca[]; abrir: (p: Peca) => void
     );
   return (
     <>
-      <h1>Seu guarda-roupa</h1>
+      <h1>Seu closet</h1>
       <p className="lead">Toque numa peça para ver os looks com ela e onde comprar parecidas.</p>
       <div className="chips" role="group" aria-label="Filtrar">
         {FILTROS.map((f) => (
