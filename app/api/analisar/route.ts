@@ -1,5 +1,5 @@
 /* Lê uma foto de peça ou o print de um pedido e devolve as peças com os atributos do Vestille.
-   Usa o Google Gemini (gemini-2.5-flash, plano gratuito do AI Studio) pela API REST.
+   Usa o Google Gemini (plano gratuito do AI Studio) pela API REST. O modelo pode ser trocado pela variável GEMINI_MODEL.
    Só para quem está logado (o token do Supabase vem no cabeçalho Authorization), para não gastar a cota à toa.
    A chave fica só no servidor: variável GEMINI_API_KEY na Vercel. */
 import { createClient } from "@supabase/supabase-js";
@@ -15,7 +15,8 @@ const TIPOS_IMAGEM = ["image/jpeg", "image/png", "image/webp", "image/gif"] as c
 type TipoImagem = (typeof TIPOS_IMAGEM)[number];
 const MAX_BYTES = 5 * 1024 * 1024;
 
-const MODELO = "gemini-2.5-flash";
+// gemini-2.5-flash deixou de aceitar chaves novas em 2026; o próprio Google indica o gemini-3.8-flash.
+const MODELO = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const URL_GEMINI = `https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent`;
 
 /** Formato da resposta no padrão de "responseSchema" do Gemini. */
@@ -126,7 +127,6 @@ export async function POST(req: Request) {
           temperature: 0.2,
           responseMimeType: "application/json",
           responseSchema: ESQUEMA,
-          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
       signal: AbortSignal.timeout(50_000),
@@ -137,7 +137,7 @@ export async function POST(req: Request) {
 
   const dados = (await resposta.json().catch(() => ({}))) as RespostaGemini;
   if (!resposta.ok) {
-    console.error("analisar: erro do Gemini", resposta.status, dados.error?.status, dados.error?.message);
+    console.error("analisar: erro do Gemini", MODELO, resposta.status, dados.error?.status, dados.error?.message);
     if (resposta.status === 429) return Response.json({ erro: "Limite gratuito da IA atingido. Tente em um minuto." }, { status: 429 });
     return Response.json({ erro: "A IA está indisponível agora." }, { status: 502 });
   }
