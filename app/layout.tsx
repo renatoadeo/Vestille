@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Bodoni_Moda, Jost } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { RegistrarSW } from "@/components/RegistrarSW";
 
-const bodoni = Bodoni_Moda({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-bodoni" });
-const jost = Jost({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-jost" });
+// Fontes salvas no projeto (licença OFL), para o build não depender do Google Fonts
+const bodoni = localFont({ src: "./fonts/bodonimoda.woff2", weight: "500 600", variable: "--font-bodoni" });
+const jost = localFont({ src: "./fonts/jost.woff2", weight: "400 600", variable: "--font-jost" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://vestille.com.br"),
