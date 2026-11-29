@@ -4,6 +4,8 @@
    Cada arquivo entra numa fila e é processado um por vez:
    - foto: tira o fundo no aparelho e a IA preenche os campos da peça;
    - print de pedido: a IA lista as peças compradas, que entram como "a caminho".
+   Kits e fotos com modelo viram uma peça por cartão: a IA devolve a caixa de cada peça e o recorte é feito por caixa.
+   Os arquivos entram pelos botões, arrastando para a tela ou colando (Ctrl+V).
    No fim a pessoa revisa os cartões e salva tudo de uma vez. */
 import { useEffect, useRef, useState } from "react";
 import {
@@ -23,6 +25,7 @@ import {
   type Peca,
   type Status,
 } from "@/lib/data";
+import { ACEITOS, abrirImagem, caixaValida, ehImagem, recortarCaixa, type Caixa } from "@/lib/imagem";
 import { prepararRecorte, removerFundo } from "@/lib/recorte";
 import { Thumb } from "./Thumb";
 
@@ -59,15 +62,6 @@ const PADRAO: Omit<NovaPeca, "status"> = {
 let contador = 0;
 const novaChave = () => `r${Date.now().toString(36)}${(contador++).toString(36)}`;
 
-function carregarImagem(file: File): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onerror = reject;
-    img.onload = () => resolve(img);
-    img.src = URL.createObjectURL(file);
-  });
-}
-
 /** Reduz a imagem para JPEG com o lado maior em `lado` px. */
 function reduzir(img: HTMLImageElement, lado: number, qualidade = 0.82): string {
   const escala = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
@@ -81,7 +75,8 @@ function reduzir(img: HTMLImageElement, lado: number, qualidade = 0.82): string 
   return c.toDataURL("image/jpeg", qualidade);
 }
 
-type Resposta = { pecas: NovaPeca[] } | { erro: string; status: number };
+type Lida = NovaPeca & { caixa?: number[] };
+type Resposta = { pecas: Lida[] } | { erro: string; status: number };
 
 async function lerComIA(modo: "peca" | "print", imagem: string, token: string): Promise<Resposta> {
   try {
@@ -109,13 +104,77 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
   const atualizar = (id: string, mudanca: Partial<Item> | ((i: Item) => Partial<Item>)) =>
     setFila((f) => f.map((i) => (i.id === id ? { ...i, ...(typeof mudanca === "function" ? mudanca(i) : mudanca) } : i)));
 
-  const adicionarArquivos = (files: FileList | null, origem: Origem) => {
+  const adicionarArquivos = (files: FileList | File[] | null | undefined, origem: Origem) => {
     if (!files?.length) return;
     const novos: Item[] = [...files]
-      .filter((f) => f.type.startsWith("image/"))
-      .map((arquivo) => ({ id: novaChave(), origem, arquivo, etapa: "na fila", pecas: [] }));
+      .filter(ehImagem)
+      .map((arquivo, i) => ({
+        id: novaChave(),
+        origem,
+        // Imagem colada vem sem nome
+        arquivo: arquivo.name && arquivo.name !== "image.png" ? arquivo : new File([arquivo], `${origem === "print" ? "print" : "foto"} colado ${i + 1}.png`, { type: arquivo.type }),
+        etapa: "na fila",
+        pecas: [],
+      }));
     setFila((f) => [...f, ...novos]);
   };
+
+  // Arrastar e soltar em qualquer ponto da tela, e colar com Ctrl+V
+  const [arrastando, setArrastando] = useState(false);
+  const [alvo, setAlvo] = useState<Origem>("foto");
+  const adicionarRef = useRef(adicionarArquivos);
+  adicionarRef.current = adicionarArquivos;
+  useEffect(() => {
+    let profundidade = 0;
+    const temArquivos = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+    const zona = (e: Event): Origem => ((e.target as Element | null)?.closest?.("[data-origem]")?.getAttribute("data-origem") as Origem) ?? "foto";
+    const entrar = (e: DragEvent) => {
+      if (!temArquivos(e)) return;
+      e.preventDefault();
+      profundidade++;
+      setArrastando(true);
+    };
+    const sobre = (e: DragEvent) => {
+      if (!temArquivos(e)) return;
+      e.preventDefault(); // sem isso o navegador abre a imagem numa aba
+      e.dataTransfer!.dropEffect = "copy";
+      setAlvo(zona(e));
+    };
+    const sair = (e: DragEvent) => {
+      if (!temArquivos(e)) return;
+      profundidade = Math.max(0, profundidade - 1);
+      if (!profundidade) setArrastando(false);
+    };
+    const soltar = (e: DragEvent) => {
+      if (!temArquivos(e)) return;
+      e.preventDefault();
+      profundidade = 0;
+      setArrastando(false);
+      adicionarRef.current(e.dataTransfer?.files, zona(e));
+    };
+    const colar = (e: ClipboardEvent) => {
+      const arquivos = [...(e.clipboardData?.items ?? [])]
+        .filter((i) => i.kind === "file")
+        .map((i) => i.getAsFile())
+        .filter((f): f is File => !!f && ehImagem(f));
+      if (!arquivos.length) return; // texto colado num campo segue normal
+      e.preventDefault();
+      // Colar costuma ser print de pedido
+      adicionarRef.current(arquivos, "print");
+    };
+    window.addEventListener("dragenter", entrar);
+    window.addEventListener("dragover", sobre);
+    window.addEventListener("dragleave", sair);
+    window.addEventListener("drop", soltar);
+    window.addEventListener("paste", colar);
+    return () => {
+      window.removeEventListener("dragenter", entrar);
+      window.removeEventListener("dragover", sobre);
+      window.removeEventListener("dragleave", sair);
+      window.removeEventListener("drop", soltar);
+      window.removeEventListener("paste", colar);
+    };
+  }, []);
 
   // Processa a fila um arquivo por vez (o recorte e a IA são pesados)
   useEffect(() => {
@@ -133,9 +192,9 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
   async function processar(item: Item) {
     let img: HTMLImageElement;
     try {
-      img = await carregarImagem(item.arquivo);
+      img = await abrirImagem(item.arquivo);
     } catch {
-      atualizar(item.id, { etapa: "erro", aviso: "Não consegui abrir este arquivo." });
+      atualizar(item.id, { etapa: "erro", aviso: "Não consegui abrir este arquivo. Tente JPG, PNG ou HEIC." });
       return;
     }
     try {
@@ -146,29 +205,53 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
     }
   }
 
+  /** Tira o fundo de uma imagem (a foto inteira ou o trecho de uma peça). */
+  async function fotosDe(img: HTMLImageElement): Promise<{ fotos: Rascunho["fotos"] & {}; aviso?: string }> {
+    const original = reduzir(img, 800);
+    try {
+      const recorte = (await removerFundo(img))?.dataUrl;
+      return { fotos: { original, recorte }, aviso: recorte ? undefined : "Não achei a peça com clareza, mantive a foto original." };
+    } catch {
+      return { fotos: { original }, aviso: "Não deu para tirar o fundo agora, mantive a foto original." };
+    }
+  }
+
   async function processarFoto(item: Item, img: HTMLImageElement) {
     const original = reduzir(img, 800);
     const base: Rascunho = { ...PADRAO, status: "no guarda-roupa", chave: novaChave(), foto: original, fotos: { original } };
-    atualizar(item.id, { etapa: "tirando o fundo", pecas: [base] });
+    atualizar(item.id, { pecas: [base], etapa: token && !iaDesligada.current ? "lendo com IA" : "tirando o fundo" });
 
-    let recorte: string | undefined;
-    let aviso: string | undefined;
-    try {
-      recorte = (await removerFundo(img))?.dataUrl;
-      if (!recorte) aviso = "Não achei a peça com clareza, mantive a foto original.";
-    } catch {
-      aviso = "Não deu para tirar o fundo agora, mantive a foto original.";
-    }
-    const comFoto: Rascunho = { ...base, foto: recorte ?? original, fotos: { original, recorte } };
-
+    // 1) A IA primeiro: ela diz quantas peças há e onde cada uma está
     const lida = await tentarIA(item, "peca", reduzir(img, 1024));
-    if ("erro" in lida) {
-      atualizar(item.id, { etapa: "pronto", pecas: [comFoto], aviso: [aviso, lida.erro].filter(Boolean).join(" ") || undefined });
-      return;
-    }
-    // A foto costuma ter uma peça; se a IA achar mais de uma, todas usam a mesma foto
-    const pecas = (lida.pecas.length ? lida.pecas : [comFoto]).map((p) => ({ ...comFoto, ...p, status: "no guarda-roupa" as Status, chave: novaChave() }));
-    atualizar(item.id, { etapa: "pronto", pecas, aviso: lida.pecas.length ? aviso : "A IA não reconheceu uma peça nesta foto. Preencha os campos." });
+    const lidas = "erro" in lida ? [] : lida.pecas;
+    atualizar(item.id, { etapa: "tirando o fundo" });
+
+    // 2) Kit ou modelo com várias peças: recorta cada uma pela caixa antes de tirar o fundo
+    const caixas = lidas.map((p) => (caixaValida(p.caixa) ? (p.caixa as Caixa) : null));
+    const porCaixa = lidas.length > 1 && caixas.every(Boolean);
+    // Uma peça só: recorta pela caixa quando ela ocupa uma parte pequena da foto (um sapato no canto, por exemplo)
+    const caixaUnica = lidas.length === 1 && caixas[0] && ((caixas[0][2] - caixas[0][0]) * (caixas[0][3] - caixas[0][1])) / 1e6 < 0.45 ? caixas[0] : null;
+
+    const montar = async (p: Lida | null, caixa: Caixa | null) => {
+      let trecho: HTMLImageElement | null = null;
+      try {
+        if (caixa) trecho = await recortarCaixa(img, caixa).catch(() => null);
+        const { fotos, aviso } = await fotosDe(trecho ?? img);
+        const { caixa: _c, ...dados } = p ?? ({} as Lida);
+        return { peca: { ...base, ...dados, status: "no guarda-roupa" as Status, chave: novaChave(), foto: fotos.recorte ?? fotos.original, fotos }, aviso };
+      } finally {
+        if (trecho) URL.revokeObjectURL(trecho.src);
+      }
+    };
+
+    const feitas = porCaixa
+      ? await Promise.all(lidas.map((p, i) => montar(p, caixas[i])))
+      : await Promise.all((lidas.length ? lidas : [null]).map((p) => montar(p, caixaUnica)));
+    const avisos = [
+      feitas.find((f) => f.aviso)?.aviso,
+      "erro" in lida ? lida.erro : !lidas.length ? "A IA não reconheceu uma peça nesta foto. Preencha os campos." : undefined,
+    ];
+    atualizar(item.id, { etapa: "pronto", pecas: feitas.map((f) => f.peca), aviso: avisos.filter(Boolean).join(" ") || undefined });
   }
 
   async function processarPrint(item: Item, img: HTMLImageElement) {
@@ -181,7 +264,7 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
       atualizar(item.id, { etapa: "erro", aviso: "Não encontrei roupas ou sapatos neste print." });
       return;
     }
-    atualizar(item.id, { etapa: "pronto", pecas: lida.pecas.map((p) => ({ ...p, status: "a caminho" as Status, chave: novaChave() })) });
+    atualizar(item.id, { etapa: "pronto", pecas: lida.pecas.map(({ caixa: _c, ...p }) => ({ ...p, status: "a caminho" as Status, chave: novaChave() })) });
   }
 
   async function tentarIA(item: Item, modo: "peca" | "print", imagem: string): Promise<Resposta> {
@@ -211,6 +294,7 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
       <h1>Adicionar peças</h1>
       <p className="lead">
         Escolha várias fotos ou prints de uma vez. O fundo sai sozinho e a IA preenche os dados; você só confere.
+        <span className="so-desktop"> Também dá para arrastar os arquivos para esta tela ou colar um print com Ctrl+V.</span>
       </p>
 
       {!token && (
@@ -224,7 +308,7 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
       )}
 
       <div className="entradas">
-        <label className="drop" htmlFor="fotos">
+        <label className="drop" htmlFor="fotos" data-origem="foto">
           <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinejoin="round">
             <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
             <circle cx="12" cy="13" r="3.5" />
@@ -233,8 +317,8 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
           <p>Vestindo, no cabide ou esticada. Pode escolher várias.</p>
           <span className="btn">Escolher fotos</span>
         </label>
-        <input id="fotos" type="file" accept="image/*" multiple hidden onChange={(e) => (adicionarArquivos(e.target.files, "foto"), (e.target.value = ""))} />
-        <label className="drop" htmlFor="prints">
+        <input id="fotos" type="file" accept={ACEITOS} multiple hidden onChange={(e) => (adicionarArquivos(e.target.files, "foto"), (e.target.value = ""))} />
+        <label className="drop" htmlFor="prints" data-origem="print">
           <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinejoin="round">
             <rect x="6" y="2.5" width="12" height="19" rx="2" />
             <path d="M9 7h6M9 10.5h6M9 14h4" />
@@ -243,12 +327,28 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
           <p>Shein, Shopee, Mercado Livre… As peças entram como “a caminho”.</p>
           <span className="btn ghost">Escolher prints</span>
         </label>
-        <input id="prints" type="file" accept="image/*" multiple hidden onChange={(e) => (adicionarArquivos(e.target.files, "print"), (e.target.value = ""))} />
+        <input id="prints" type="file" accept={ACEITOS} multiple hidden onChange={(e) => (adicionarArquivos(e.target.files, "print"), (e.target.value = ""))} />
       </div>
       <label className="camera">
-        <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => (adicionarArquivos(e.target.files, "foto"), (e.target.value = ""))} />
+        <input type="file" accept={ACEITOS} capture="environment" hidden onChange={(e) => (adicionarArquivos(e.target.files, "foto"), (e.target.value = ""))} />
         Ou tire uma foto agora
       </label>
+
+      {arrastando && (
+        <div className="soltar" aria-hidden>
+          <p className="soltar-titulo">Solte suas fotos ou prints aqui</p>
+          <div className="soltar-zonas">
+            <div className={`soltar-zona ${alvo === "foto" ? "ativa" : ""}`} data-origem="foto">
+              <b>Fotos de peças</b>
+              <span>O fundo sai sozinho</span>
+            </div>
+            <div className={`soltar-zona ${alvo === "print" ? "ativa" : ""}`} data-origem="print">
+              <b>Prints de pedidos</b>
+              <span>As peças entram como “a caminho”</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {!!fila.length && (
         <section className="fila" aria-label="Fila de processamento">

@@ -38,7 +38,7 @@ const ESQUEMA = {
       items: {
         type: "OBJECT",
         required: ["nome", "categoria", "subcategoria", "cor", "padrao", "estacao", "ocasioes"],
-        propertyOrdering: ["nome", "categoria", "subcategoria", "cor", "padrao", "estacao", "ocasioes"],
+        propertyOrdering: ["nome", "categoria", "subcategoria", "cor", "padrao", "estacao", "ocasioes", "caixa"],
         properties: {
           nome: { type: "STRING", description: "Nome curto em português, ex.: 'Camisa de linho bege'." },
           categoria: { type: "STRING", enum: CATEGORIAS },
@@ -47,6 +47,11 @@ const ESQUEMA = {
           padrao: { type: "STRING", enum: PADROES },
           estacao: { type: "STRING", enum: ESTACOES },
           ocasioes: { type: "ARRAY", items: { type: "STRING", enum: OCASIOES } },
+          caixa: {
+            type: "ARRAY",
+            items: { type: "INTEGER" },
+            description: "Onde a peça está na imagem: [ymin, xmin, ymax, xmax], normalizados de 0 a 1000.",
+          },
         },
       },
     },
@@ -58,7 +63,7 @@ function instrucoes(modo: "peca" | "print") {
   const foco =
     modo === "print"
       ? "A imagem é o print de um pedido de loja on-line (Shein, Shopee, Mercado Livre etc.). Liste cada roupa ou sapato comprado, uma entrada por item. Ignore bolsas, acessórios, bijuterias, cosméticos e itens que não sejam roupa ou sapato."
-      : "A imagem é a foto de uma peça de roupa ou sapato (no cabide, esticada ou vestida). Descreva a peça principal; se houver mais de uma peça claramente separada, liste cada uma.";
+      : "A imagem é a foto de roupa ou sapato (no cabide, esticada, num kit ou vestida). Liste cada peça separadamente, uma entrada por peça: num kit com várias roupas lado a lado, uma para cada; numa pessoa vestindo peça de cima e de baixo, uma para cada; um par de sapatos é uma peça só. Para cada peça, preencha \"caixa\" com a área exata dela na imagem. Ignore bolsas, bijuterias, acessórios e peças cortadas pela borda quase por inteiro.";
   return `Você cataloga peças para um guarda-roupa digital brasileiro. ${foco}
 
 Regras:
@@ -78,7 +83,9 @@ type RespostaGemini = {
 };
 
 /** Confere os valores devolvidos contra as listas do app (o Gemini às vezes foge do enum). */
-function limpar(p: Record<string, unknown>): Omit<NovaPeca, "tipo_slot" | "status"> | null {
+type Lida = Omit<NovaPeca, "tipo_slot" | "status"> & { caixa?: number[] };
+
+function limpar(p: Record<string, unknown>): Lida | null {
   const categoria = CATEGORIAS.find((c) => c === p.categoria);
   if (!categoria) return null;
   const txt = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -91,6 +98,7 @@ function limpar(p: Record<string, unknown>): Omit<NovaPeca, "tipo_slot" | "statu
     padrao: PADROES.find((x) => x === p.padrao) ?? "liso",
     estacao: ESTACOES.find((x) => x === p.estacao) ?? "todas",
     ocasioes: Array.isArray(p.ocasioes) ? OCASIOES.filter((o) => (p.ocasioes as unknown[]).includes(o)) : [],
+    ...(Array.isArray(p.caixa) && p.caixa.length === 4 && p.caixa.every((v) => typeof v === "number") ? { caixa: p.caixa as number[] } : {}),
   };
 }
 
@@ -172,11 +180,13 @@ export async function POST(req: Request) {
     return Response.json({ erro: "A IA respondeu num formato inesperado." }, { status: 502 });
   }
 
-  const pecas: NovaPeca[] = lidas
+  const pecas: (NovaPeca & { caixa?: number[] })[] = lidas
     .map(limpar)
-    .filter((p): p is Omit<NovaPeca, "tipo_slot" | "status"> => !!p)
-    .map((p) => ({
+    .filter((p): p is Lida => !!p)
+    .map(({ caixa, ...p }) => ({
       ...p,
+      // A caixa só serve para recortar fotos; no print a imagem é da loja
+      ...(modo === "peca" && caixa ? { caixa } : {}),
       ocasioes: p.ocasioes.length ? p.ocasioes : ["Dia a dia"],
       tipo_slot: SLOT_DA_CATEGORIA[p.categoria],
       status: modo === "print" ? "a caminho" : "no guarda-roupa",

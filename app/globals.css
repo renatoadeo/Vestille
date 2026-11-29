@@ -391,3 +391,19 @@ h1{font-size:30px;font-weight:500;text-transform:uppercase;letter-spacing:.09em;
   .grid{gap:48px 24px}
 }
 .tira{align-items:flex-start}
+
+/* Arrastar e soltar na tela Adicionar */
+.so-desktop{display:none}
+@media (hover:hover) and (pointer:fine){.so-desktop{display:inline}}
+.soltar{position:fixed;inset:0;z-index:80;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 16px;animation:surgir .18s ease-out}
+.soltar-titulo{margin:0;font-family:var(--display);font-size:22px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);text-align:center;pointer-events:none}
+.soltar-zonas{display:grid;gap:14px;width:min(860px,100%)}
+@media (min-width:560px){.soltar-zonas{grid-template-columns:1fr 1fr}}
+.soltar-zona{border:1px solid var(--ink);background:var(--paper);min-height:min(46vh,340px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;transition:border-color .15s,background .15s}
+.soltar-zona *{pointer-events:none}
+.soltar-zona b{font-size:11px;font-weight:500;letter-spacing:.2em;text-transform:uppercase}
+.soltar-zona span{font-size:13px;color:var(--muted)}
+.soltar-zona.ativa{border-color:var(--accent);background:#FFFFFF;outline:1px solid var(--accent);outline-offset:-5px}
+.soltar-zona.ativa b{color:var(--accent)}
+@keyframes surgir{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.soltar{animation:none}.soltar-zona{transition:none}}
