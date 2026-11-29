@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { OCASIOES, type Desejo, type Ocasiao, type Peca, type PecaNoLook, type RegraUsuaria } from "@/lib/data";
-import { explicarLook, gerarLooks, pecasDoLook } from "@/lib/looks";
+import { CLIMAS, climaDoMes, explicarLook, gerarLooks, pecasDoLook, type Clima } from "@/lib/looks";
 import { avaliar, looksComPeca, lugarDaPeca, pecasVetadas, type Look, type LugarDoPalco, type Palco } from "@/lib/motor";
 import type { LookSalvo } from "@/lib/useAcervo";
 import { Thumb } from "./Thumb";
@@ -195,13 +195,15 @@ export function Montar({
         <section aria-label={`Looks com ${ultima.nome}`}>
           <h2 className="sec">Looks com {ultima.nome.toLowerCase()}</h2>
           {comPeca.length ? (
-            comPeca.map((l) => (
+            <div className="lookbook">
+            {comPeca.map((l) => (
               <CartaoLook key={pecasDoLook(l).map((p) => p.id).join("-")} pecas={pecasDoLook(l)} texto={l.motivo} tags={l.ocasioes}>
                 <button className="btn small" onClick={() => usarLook(l)}>
                   Usar no palco
                 </button>
               </CartaoLook>
-            ))
+            ))}
+            </div>
           ) : (
             <p className="note">Ainda não há looks válidos com essa peça. Adicione mais roupas ou um sapato que combine.</p>
           )}
@@ -239,19 +241,23 @@ export function Montar({
 
       <h2 className="sec">Looks salvos</h2>
       {salvos.length ? (
-        salvos.map((l) => (
+        <div className="lookbook">
+        {salvos.map((l) => (
           <CartaoLook key={l.id} pecas={l.pecas.map((p) => ({ ...p, foto: porId.get(p.id)?.foto }))}>
             <button className="btn small ghost" onClick={() => remover(l.id)}>
               Remover
             </button>
           </CartaoLook>
-        ))
+        ))}
+        </div>
       ) : (
         <p className="note">Os looks que você salvar aparecem aqui.</p>
       )}
     </>
   );
 }
+
+const CHAVE_CLIMA = "vestille:clima";
 
 function Sugestoes({
   pool,
@@ -270,41 +276,84 @@ function Sugestoes({
   usar: (l: Look) => void;
   avisar: (m: string) => void;
 }) {
+  const [clima, setClimaEstado] = useState<Clima>(climaDoMes);
   const [looks, setLooks] = useState<Look[]>([]);
-  useEffect(() => setLooks(gerarLooks(pool, ocasiao, regras)), [pool, ocasiao, regras]);
+  // Lembra o último clima escolhido neste aparelho
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(CHAVE_CLIMA);
+      if (v === "calor" || v === "ameno" || v === "frio") setClimaEstado(v);
+    } catch {}
+  }, []);
+  const setClima = (c: Clima) => {
+    setClimaEstado(c);
+    try {
+      localStorage.setItem(CHAVE_CLIMA, c);
+    } catch {}
+  };
+  const sortear = () => setLooks(gerarLooks(pool, ocasiao, regras, clima));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(sortear, [pool, ocasiao, regras, clima]);
+  const rotuloClima = CLIMAS.find((c) => c.valor === clima)!.rotulo.toLowerCase();
+
   return (
-    <section aria-label="Sugestões por ocasião">
-      <h2 className="sec">Sugestões por ocasião</h2>
-      <div className="chips" role="group" aria-label="Ocasião">
-        {OCASIOES.map((o) => (
-          <button key={o} className="chip" aria-pressed={ocasiao === o} onClick={() => setOcasiao(o)}>
-            {o}
-          </button>
-        ))}
+    <section className="hoje" aria-label="O que vestir hoje?">
+      <h2 className="sec">O que vestir hoje?</h2>
+      <div className="filtro-hoje">
+        <div className="filtro-linha">
+          <span className="filtro-rotulo">Clima</span>
+          <div className="chips" role="group" aria-label="Clima">
+            {CLIMAS.map((c) => (
+              <button key={c.valor} className="chip" aria-pressed={clima === c.valor} onClick={() => setClima(c.valor)}>
+                {c.rotulo}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="filtro-linha">
+          <span className="filtro-rotulo">Ocasião</span>
+          <div className="chips" role="group" aria-label="Ocasião">
+            {OCASIOES.map((o) => (
+              <button key={o} className="chip" aria-pressed={ocasiao === o} onClick={() => setOcasiao(o)}>
+                {o}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       {looks.length ? (
-        looks.map((l, i) => (
-          <CartaoLook key={pecasDoLook(l).map((p) => p.id).join("-")} pecas={pecasDoLook(l)} texto={explicarLook(l)} tags={l.ocasioes}>
-            <button
-              className="btn small"
-              onClick={() => {
-                salvar(pecasDoLook(l), ocasiao);
-                avisar("Look salvo");
-                setLooks((ls) => ls.filter((_, k) => k !== i));
-              }}
+        <div className="lookbook">
+          {looks.map((l, i) => (
+            <CartaoLook
+              key={pecasDoLook(l).map((p) => p.id).join("-")}
+              numero={i + 1}
+              pecas={pecasDoLook(l)}
+              texto={explicarLook(l)}
+              tags={l.ocasioes}
             >
-              Salvar look
-            </button>
-            <button className="btn small ghost" onClick={() => usar(l)}>
-              Usar no palco
-            </button>
-          </CartaoLook>
-        ))
+              <button
+                className="btn small"
+                onClick={() => {
+                  salvar(pecasDoLook(l), ocasiao);
+                  avisar("Look salvo");
+                  setLooks((ls) => ls.filter((_, k) => k !== i));
+                }}
+              >
+                Salvar look
+              </button>
+              <button className="btn small ghost" onClick={() => usar(l)}>
+                Usar no palco
+              </button>
+            </CartaoLook>
+          ))}
+        </div>
       ) : (
-        <p className="empty">Faltam peças para montar um look nessa ocasião. Adicione mais roupas.</p>
+        <p className="empty">
+          Nenhum look para {ocasiao.toLowerCase()} num dia de {rotuloClima} com as peças de agora. Experimente outro clima ou adicione mais roupas.
+        </p>
       )}
       <div className="row">
-        <button className="btn ghost" onClick={() => setLooks(gerarLooks(pool, ocasiao, regras))}>
+        <button className="btn ghost" onClick={sortear}>
           Surpreenda-me
         </button>
       </div>
@@ -312,26 +361,48 @@ function Sugestoes({
   );
 }
 
+/** Posição de cada peça no flat-lay: blusa no alto, calça abaixo, terceira peça ao lado e sapato no canto inferior. */
+function lugarNoFlatlay(p: PecaNoLook, comBlazer: boolean, comBaixo: boolean) {
+  switch (p.tipo_slot) {
+    case "dress":
+      return comBlazer ? "fl-vestido" : "fl-vestido solo";
+    case "top":
+      return comBlazer ? "fl-cima" : comBaixo ? "fl-cima solo" : "fl-cima unico";
+    case "bot":
+      return comBlazer ? "fl-baixo" : "fl-baixo solo";
+    case "bl":
+      return "fl-terceira";
+    default:
+      return "fl-sapato";
+  }
+}
+
 export function CartaoLook({
   pecas,
   texto,
   tags,
+  numero,
   children,
 }: {
   pecas: PecaNoLook[];
   texto?: string;
   tags?: Ocasiao[];
+  numero?: number;
   children: React.ReactNode;
 }) {
+  const comBlazer = pecas.some((p) => p.tipo_slot === "bl");
+  const comBaixo = pecas.some((p) => p.tipo_slot === "bot");
   return (
-    <div className="look">
-      <div className="collage">
+    <article className="look">
+      <div className="flatlay" aria-label={pecas.map((p) => p.nome).join(", ")}>
+        {numero && <span className="fl-numero">{String(numero).padStart(2, "0")}</span>}
         {pecas.map((p) => (
-          <Thumb key={p.id} peca={p}>
-            {p.falta && <span className="missing">falta comprar</span>}
-          </Thumb>
+          <div key={p.id} className={`fl-peca ${lugarNoFlatlay(p, comBlazer, comBaixo)}`}>
+            <Thumb peca={p}>{p.falta && <span className="missing">falta comprar</span>}</Thumb>
+          </div>
         ))}
       </div>
+      <p className="fl-legenda">{pecas.map((p) => p.nome).join(" · ")}</p>
       {texto && <p className="why">{texto}</p>}
       {!!tags?.length && (
         <div className="tags">
@@ -350,6 +421,6 @@ export function CartaoLook({
           </a>
         )}
       </div>
-    </div>
+    </article>
   );
 }

@@ -95,8 +95,30 @@ h1{font-family:var(--display);font-weight:500;font-size:38px;line-height:1.05;le
 .row.col{flex-direction:column;gap:6px}
 
 /* Cartão de look */
-.look{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:16px}
-.collage{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.lookbook{display:grid;gap:34px;margin-bottom:22px}
+.look{margin:0}
+/* Flat-lay editorial: peças soltas sobre o papel, sem grade; o sapato fica no canto inferior */
+.flatlay{position:relative;aspect-ratio:4/5;background:var(--alab);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.fl-numero{position:absolute;left:14px;bottom:10px;font-family:var(--display);font-style:italic;font-size:30px;line-height:1;color:var(--accent);z-index:5}
+.fl-peca{position:absolute}
+.fl-peca .thumb{background:transparent;border-radius:0;overflow:visible}
+.fl-peca .thumb img{object-fit:contain;filter:drop-shadow(0 6px 10px rgba(20,20,20,.12))}
+.fl-peca .thumb svg{width:94%;height:94%;filter:drop-shadow(0 5px 8px rgba(20,20,20,.1))}
+.fl-cima{left:4%;top:3%;width:46%;z-index:2}
+.fl-cima.solo{left:30%;top:2%;width:50%}
+.fl-cima.unico{left:20%;top:5%;width:56%}
+.fl-baixo{left:14%;top:40%;width:44%;z-index:1}
+.fl-baixo.solo{left:6%;top:36%;width:48%}
+.fl-vestido{left:4%;top:4%;width:54%;z-index:1}
+.fl-vestido.solo{left:12%;top:4%;width:58%}
+.fl-terceira{left:50%;top:5%;width:46%;z-index:3}
+.fl-sapato{left:62%;top:62%;width:32%;z-index:4}
+.fl-legenda{font-family:var(--body);text-transform:uppercase;letter-spacing:.1em;font-size:9.5px;color:var(--muted);margin:0 0 8px;line-height:1.6}
+/* O que vestir hoje? */
+.filtro-hoje{display:grid;gap:4px;margin-bottom:22px}
+.filtro-linha{display:flex;align-items:center;gap:12px;min-width:0}
+.filtro-linha .chips{margin-bottom:0;min-width:0}
+.filtro-rotulo{flex:none;width:58px;font-family:var(--body);text-transform:uppercase;letter-spacing:.12em;font-size:9.5px;color:var(--muted)}
 .why{font-family:var(--display);font-style:italic;font-size:17px;line-height:1.35;color:var(--ink);margin:0 0 12px}
 
 /* Etiquetas de ocasião, como etiqueta de roupa */
@@ -261,8 +283,8 @@ nav.abas a[aria-current="page"] span{border-bottom-color:var(--ink)}
   .mini{width:132px}
   .tira{gap:20px}
   .sapatos .mini{width:84px}
-  .look{padding:18px}
-  main>.look,main section>.look{max-width:760px}
+  .lookbook{grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 28px}
+  .why{font-size:16px}
   .sheet-bg{align-items:center}
   .sheet{border-radius:6px;max-width:520px;max-height:86vh}
   .toast{bottom:32px}
@@ -271,3 +293,4 @@ nav.abas a[aria-current="page"] span{border-bottom-color:var(--ink)}
   .drop,.opts{max-width:620px}
   .wish{max-width:760px}
 }
+@media (min-width:600px) and (max-width:959px){.lookbook{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 22px}}
