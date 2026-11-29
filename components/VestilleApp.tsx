@@ -17,11 +17,12 @@ import { Assinatura } from "./RegistrarSW";
 import { Montar } from "./Montar";
 import { Adicionar } from "./Adicionar";
 import { Planejar } from "./Planejar";
+import { RaioX } from "./RaioX";
 
 type Aba = "guarda-roupa" | "looks" | "adicionar" | "desejos";
 const ABAS: Aba[] = ["guarda-roupa", "looks", "adicionar", "desejos"];
 /** Dentro de Looks: montar, planejar a semana ou fazer a mala. */
-type Vista = "montar" | "semana" | "mala";
+type Vista = "montar" | "semana" | "mala" | "pecas" | "raio-x";
 
 export default function VestilleApp() {
   const acervo = useAcervo();
@@ -38,9 +39,13 @@ export default function VestilleApp() {
       if (h === "semana" || h === "mala") {
         setAba("looks");
         setVista(h);
+      } else if (h === "raio-x") {
+        setAba("guarda-roupa");
+        setVista("raio-x");
       } else {
-        setAba(ABAS.includes(h as Aba) ? (h as Aba) : "guarda-roupa");
-        setVista("montar");
+        const a = ABAS.includes(h as Aba) ? (h as Aba) : "guarda-roupa";
+        setAba(a);
+        setVista(a === "guarda-roupa" ? "pecas" : "montar");
       }
       window.scrollTo(0, 0);
     };
@@ -95,7 +100,26 @@ export default function VestilleApp() {
             <p className="empty">Carregando seu guarda-roupa…</p>
           ) : (
             <>
-              {aba === "guarda-roupa" && <GuardaRoupa pecas={acervo.pecas} abrir={setAberta} />}
+              {aba === "guarda-roupa" && (
+                <nav className="subabas" aria-label="Closet">
+                  <a href="#guarda-roupa" aria-current={vista !== "raio-x" ? "page" : undefined}>
+                    Peças
+                  </a>
+                  <a href="#raio-x" aria-current={vista === "raio-x" ? "page" : undefined}>
+                    Raio-X
+                  </a>
+                </nav>
+              )}
+              {aba === "guarda-roupa" && vista !== "raio-x" && <GuardaRoupa pecas={acervo.pecas} abrir={setAberta} />}
+              {aba === "guarda-roupa" && vista === "raio-x" && (
+                <RaioX
+                  pecas={acervo.pecas}
+                  regras={logado ? acervo.regras : REGRAS_EXEMPLO}
+                  salvos={acervo.salvos}
+                  conta={acervo.sessao?.user.id ?? "visitante"}
+                  abrir={setAberta}
+                />
+              )}
               {aba === "looks" && (
                 <nav className="subabas" aria-label="Looks">
                   {(
@@ -111,7 +135,7 @@ export default function VestilleApp() {
                   ))}
                 </nav>
               )}
-              {aba === "looks" && vista !== "montar" && (
+              {aba === "looks" && (vista === "semana" || vista === "mala") && (
                 <Planejar
                   vista={vista}
                   pecas={acervo.pecas}
@@ -119,7 +143,7 @@ export default function VestilleApp() {
                   conta={acervo.sessao?.user.id ?? "visitante"}
                 />
               )}
-              {aba === "looks" && vista === "montar" && (
+              {aba === "looks" && vista !== "semana" && vista !== "mala" && (
                 <Montar
                   foco={foco}
                   limparFoco={() => setFoco(null)}
