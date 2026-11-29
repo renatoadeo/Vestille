@@ -100,14 +100,15 @@ export function useAcervo() {
   const [acervo, setAcervo] = useState<Acervo>(exemplos);
   const [erro, setErro] = useState<string | null>(null);
 
+  const [iniciado, setIniciado] = useState(false);
+  const [origem, setOrigem] = useState<"local" | "nuvem" | null>(null);
+  const uid = sessao?.user.id ?? null;
+
   // Sessão
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSessao(data.session);
-      if (!data.session) {
-        setAcervo(lerLocal());
-        setPronto(true);
-      }
+      setIniciado(true);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSessao(s));
     return () => sub.subscription.unsubscribe();
@@ -151,17 +152,26 @@ export function useAcervo() {
     setErro(null);
   }, []);
 
+  // Troca de conta: sem login usa o que está no aparelho; com login, a nuvem.
+  // Depende só do id do usuário, para a renovação automática da sessão não recarregar tudo.
   useEffect(() => {
-    if (!sessao) return;
+    if (!iniciado) return;
+    if (!uid) {
+      setAcervo(lerLocal());
+      setOrigem("local");
+      setPronto(true);
+      return;
+    }
+    setOrigem("nuvem");
     setPronto(false);
     setAcervo(vazio);
     carregarNuvem().finally(() => setPronto(true));
-  }, [sessao, carregarNuvem]);
+  }, [iniciado, uid, carregarNuvem]);
 
-  // Grava no aparelho quando não há login
+  // Grava no aparelho só o acervo local (nunca o da nuvem, nem o vazio da troca de conta)
   useEffect(() => {
-    if (pronto && !sessao) gravarLocal(acervo);
-  }, [acervo, pronto, sessao]);
+    if (pronto && origem === "local") gravarLocal(acervo);
+  }, [acervo, pronto, origem]);
 
   const nuvem = !!sessao;
   const falhou = (msg: string) => {
