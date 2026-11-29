@@ -2,25 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  CATEGORIAS,
-  CORES,
-  ESTACOES,
   FILTROS,
-  OCASIOES,
-  PADROES,
   ROTULO_CATEGORIA,
-  SLOT_DA_CATEGORIA,
-  STATUS,
-  SUBCATEGORIAS,
   lojaUrl,
-  type Categoria,
   type Desejo,
-  type Estacao,
   type Loja,
-  type NovaPeca,
-  type Padrao,
   type Peca,
-  type Status,
 } from "@/lib/data";
 import { REGRAS_EXEMPLO } from "@/lib/regrasExemplo";
 import { supabase } from "@/lib/supabase";
@@ -28,30 +15,10 @@ import { useAcervo } from "@/lib/useAcervo";
 import { Logo, LogoCompleto, Thumb } from "./Thumb";
 import { Assinatura } from "./RegistrarSW";
 import { Montar } from "./Montar";
+import { Adicionar } from "./Adicionar";
 
 type Aba = "guarda-roupa" | "looks" | "adicionar" | "desejos";
 const ABAS: Aba[] = ["guarda-roupa", "looks", "adicionar", "desejos"];
-
-function reduzirFoto(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const leitor = new FileReader();
-    leitor.onerror = reject;
-    leitor.onload = () => {
-      const img = new Image();
-      img.onerror = reject;
-      img.onload = () => {
-        const escala = 360 / Math.max(img.width, img.height);
-        const c = document.createElement("canvas");
-        c.width = img.width * escala;
-        c.height = img.height * escala;
-        c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL("image/jpeg", 0.75));
-      };
-      img.src = leitor.result as string;
-    };
-    leitor.readAsDataURL(file);
-  });
-}
 
 export default function VestilleApp() {
   const acervo = useAcervo();
@@ -134,6 +101,8 @@ export default function VestilleApp() {
               )}
               {aba === "adicionar" && (
                 <Adicionar
+                  token={acervo.sessao?.access_token}
+                  entrar={() => setContaAberta(true)}
                   salvar={(novas) => {
                     acervo.adicionarPecas(novas);
                     avisar(novas.length === 1 ? "Peça salva" : `${novas.length} peças importadas`);
@@ -150,7 +119,7 @@ export default function VestilleApp() {
 
       <nav className="abas" aria-label="Seções">
         <div className="in">
-          <NavLink aba="guarda-roupa" atual={aba} rotulo="Guarda-roupa">
+          <NavLink aba="guarda-roupa" atual={aba} rotulo="Closet">
             <path d="M12 6V5a2 2 0 1 0-2-2" />
             <path d="M12 6 2 12h20z" />
             <path d="M5 12v8h14v-8" />
@@ -202,7 +171,7 @@ export default function VestilleApp() {
 }
 
 const ROTULOS: [Aba, string][] = [
-  ["guarda-roupa", "Guarda-roupa"],
+  ["guarda-roupa", "Closet"],
   ["looks", "Looks"],
   ["adicionar", "Adicionar"],
   ["desejos", "Desejos"],
@@ -329,222 +298,6 @@ function GuardaRoupa({ pecas, abrir }: { pecas: Peca[]; abrir: (p: Peca) => void
         </div>
       ) : (
         <p className="empty">Nenhuma peça nesse filtro ainda.</p>
-      )}
-    </>
-  );
-}
-
-/* ---------------- Adicionar ---------------- */
-function Adicionar({ salvar }: { salvar: (p: NovaPeca[]) => void }) {
-  const [rascunho, setRascunho] = useState<Peca | null>(null);
-  const [analisando, setAnalisando] = useState(false);
-  const [lendoPrint, setLendoPrint] = useState(false);
-
-  const aoEscolherFoto = async (file?: File) => {
-    if (!file) return;
-    const foto = await reduzirFoto(file);
-    setRascunho({
-      id: "rascunho",
-      foto,
-      nome: "Nova peça",
-      categoria: "parte de cima",
-      tipo_slot: "top",
-      subcategoria: "camiseta",
-      cor: "preto",
-      padrao: "liso",
-      estacao: "todas",
-      ocasioes: ["Dia a dia"],
-      status: "no guarda-roupa",
-    });
-    setAnalisando(true);
-    // TODO: trocar pela análise real com IA (fase 1b)
-    setTimeout(() => setAnalisando(false), 1200);
-  };
-
-  if (rascunho) {
-    if (analisando)
-      return (
-        <>
-          <h1>Analisando…</h1>
-          <div className="preview">
-            <Thumb peca={rascunho} />
-          </div>
-          <div className="ai">
-            <span className="dot" />
-            Identificando tipo, cor e ocasião
-          </div>
-        </>
-      );
-    const mudar = (campo: Partial<Peca>) => setRascunho({ ...rascunho, ...campo });
-    return (
-      <>
-        <h1>Confira a peça</h1>
-        <p className="lead">Ajuste os campos se precisar.</p>
-        <div className="preview">
-          <Thumb peca={rascunho} />
-        </div>
-        <div className="form">
-          <label className="f full">
-            Nome
-            <input type="text" id="d-nome" value={rascunho.nome} onChange={(e) => mudar({ nome: e.target.value })} />
-          </label>
-          <label className="f">
-            Categoria
-            <select
-              id="d-categoria"
-              value={rascunho.categoria}
-              onChange={(e) => {
-                const categoria = e.target.value as Categoria;
-                mudar({ categoria, tipo_slot: SLOT_DA_CATEGORIA[categoria], subcategoria: SUBCATEGORIAS[categoria][0] });
-              }}
-            >
-              {CATEGORIAS.map((c) => (
-                <option key={c} value={c}>
-                  {ROTULO_CATEGORIA[c]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="f">
-            Tipo de peça
-            <input
-              type="text"
-              id="d-sub"
-              list="subcategorias"
-              value={rascunho.subcategoria}
-              onChange={(e) => mudar({ subcategoria: e.target.value })}
-            />
-            <datalist id="subcategorias">
-              {SUBCATEGORIAS[rascunho.categoria].map((s) => (
-                <option key={s} value={s} />
-              ))}
-            </datalist>
-          </label>
-          <label className="f">
-            Cor
-            <select id="d-cor" value={rascunho.cor} onChange={(e) => mudar({ cor: e.target.value })}>
-              {Object.keys(CORES).map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-          </label>
-          <label className="f">
-            Padrão
-            <select id="d-padrao" value={rascunho.padrao} onChange={(e) => mudar({ padrao: e.target.value as Padrao })}>
-              {PADROES.map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-          </label>
-          <label className="f">
-            Estação
-            <select id="d-estacao" value={rascunho.estacao} onChange={(e) => mudar({ estacao: e.target.value as Estacao })}>
-              {ESTACOES.map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-          </label>
-          <label className="f">
-            Situação
-            <select id="d-status" value={rascunho.status} onChange={(e) => mudar({ status: e.target.value as Status })}>
-              {STATUS.map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-          </label>
-          <fieldset className="f full ocs">
-            <legend>Ocasiões</legend>
-            <div className="chips">
-              {OCASIOES.map((o) => {
-                const marcada = rascunho.ocasioes.includes(o);
-                return (
-                  <button
-                    key={o}
-                    type="button"
-                    className="chip"
-                    aria-pressed={marcada}
-                    onClick={() => mudar({ ocasioes: marcada ? rascunho.ocasioes.filter((x) => x !== o) : [...rascunho.ocasioes, o] })}
-                  >
-                    {o}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-        </div>
-        <div className="row">
-          <button className="btn" onClick={() => {
-            const { id: _id, ...dados } = rascunho;
-            salvar([{ ...dados, nome: dados.nome || "Peça" }]);
-          }}>
-            Salvar no guarda-roupa
-          </button>
-          <button className="btn ghost" onClick={() => setRascunho(null)}>
-            Cancelar
-          </button>
-        </div>
-        <p className="note">A identificação automática por IA entra na próxima etapa. Por enquanto, preencha os campos.</p>
-      </>
-    );
-  }
-
-  return (
-    <>
-      <h1>Adicionar peças</h1>
-      <p className="lead">Tire uma foto e confira os dados. Use um fundo liso.</p>
-      <label className="drop" htmlFor="foto">
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round">
-          <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
-          <circle cx="12" cy="13" r="3.5" />
-        </svg>
-        <b>Fotografar uma peça</b>
-        <p>Abre a câmera ou a galeria do celular.</p>
-        <span className="btn">Abrir câmera ou galeria</span>
-      </label>
-      <input id="foto" type="file" accept="image/*" capture="environment" hidden onChange={(e) => aoEscolherFoto(e.target.files?.[0])} />
-      <div className="opts">
-        <label className="opt" htmlFor="printfile">
-          <span className="ic">P</span>
-          <div>
-            <span className="tagp">Demonstração</span>
-            <b>Importar print de pedido</b>
-            <span>Mande o print de uma compra na Shein, Shopee ou Mercado Livre e a IA cria as peças.</span>
-          </div>
-        </label>
-        <input
-          id="printfile"
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => {
-            if (!e.target.files?.[0]) return;
-            setLendoPrint(true);
-            // TODO: leitura real do print com IA (fase 1b). Hoje importa peças de exemplo.
-            setTimeout(() => {
-              // Peças de pedido entram como "a caminho" até chegarem.
-              const base = { padrao: "liso", estacao: "todas", status: "a caminho" } as const;
-              salvar([
-                { ...base, nome: "Blusa canelada", categoria: "parte de cima", tipo_slot: "top", subcategoria: "blusa", cor: "preto", ocasioes: ["Dia a dia", "Trabalho"] },
-                { ...base, nome: "Calça wide leg", categoria: "parte de baixo", tipo_slot: "bot", subcategoria: "calça", cor: "bege", ocasioes: ["Trabalho"] },
-                { ...base, nome: "Tênis casual", categoria: "sapato", tipo_slot: "shoe", subcategoria: "tênis", cor: "preto", ocasioes: ["Dia a dia"] },
-              ]);
-            }, 1400);
-          }}
-        />
-        <div className="opt" aria-disabled="true">
-          <span className="ic">V</span>
-          <div>
-            <span className="tagp">Em breve</span>
-            <b>Várias peças numa foto</b>
-            <span>Espalhe as roupas na cama e a IA recorta cada uma.</span>
-          </div>
-        </div>
-      </div>
-      {lendoPrint && (
-        <div className="ai">
-          <span className="dot" />
-          Lendo o print do pedido
-        </div>
       )}
     </>
   );

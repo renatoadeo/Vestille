@@ -15,10 +15,14 @@ Cada peça tem atributos estruturados (`lib/data.ts`): categoria, `tipo_slot` (t
 
 `lib/normalizar.ts` converte textos livres (planilhas, IA, dados antigos do aparelho) para esse vocabulário.
 
+## Remoção de fundo
+
+Feita no navegador, antes do upload (`lib/recorte.ts`), com modelos abertos do MediaPipe (Apache 2.0): "selfie multiclass" separa a roupa quando a foto é da pessoa vestida; "magic touch" recorta a peça do centro quando está no cabide ou esticada. Os arquivos WebAssembly são copiados para `public/mediapipe` no build; os modelos (~22 MB) são baixados na primeira vez que a pessoa abre a tela de adicionar.
+
 ## Próximos passos
 
 - Motor de regras generalizado (regras universais + `user_rules`), validado com os 32 looks do protótipo.
 - Palco do look com 4 slots, "Looks com esta peça" e peças vetadas esmaecidas.
-- Remoção de fundo no navegador e cadastro por foto/print com IA.
+- Cadastro por foto/print com IA.
 
 Vestille — Um produto [Mercadoria Livre](https://mercadorialivre.com.br).
