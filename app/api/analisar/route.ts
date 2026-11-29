@@ -15,9 +15,17 @@ const TIPOS_IMAGEM = ["image/jpeg", "image/png", "image/webp", "image/gif"] as c
 type TipoImagem = (typeof TIPOS_IMAGEM)[number];
 const MAX_BYTES = 5 * 1024 * 1024;
 
-// gemini-2.5-flash deixou de aceitar chaves novas em 2026; o próprio Google indica o gemini-3.8-flash.
-const MODELO = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-const URL_GEMINI = `https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent`;
+/* Modelos tentados em ordem: se um estiver fora do ar, lotado ou lento, passa para o próximo.
+   gemini-2.5-flash deixou de aceitar chaves novas em 2026. GEMINI_MODEL (opcional) entra na frente da lista. */
+const MODELOS = [
+  ...(process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : []),
+  "gemini-flash-latest",
+  "gemini-3.8-flash",
+  "gemini-flash-lite-latest",
+].filter((m, i, a) => a.indexOf(m) === i);
+const urlDo = (modelo: string) => `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
+/** Respostas em que vale tentar o próximo modelo. */
+const TENTAR_OUTRO = new Set([404, 429, 500, 503, 504]);
 
 /** Formato da resposta no padrão de "responseSchema" do Gemini. */
 const ESQUEMA = {
@@ -107,38 +115,49 @@ export async function POST(req: Request) {
   if (!m || !TIPOS_IMAGEM.includes(m[1] as TipoImagem)) return Response.json({ erro: "Imagem inválida." }, { status: 400 });
   if ((m[2].length * 3) / 4 > MAX_BYTES) return Response.json({ erro: "Imagem grande demais." }, { status: 413 });
 
-  let resposta: Response;
-  try {
-    resposta = await fetch(URL_GEMINI, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: instrucoes(modo) }] },
-        contents: [
-          {
-            role: "user",
-            parts: [
-              { inlineData: { mimeType: m[1], data: m[2] } },
-              { text: modo === "print" ? "Quais peças foram compradas neste pedido?" : "Que peça é esta?" },
-            ],
-          },
+  const pedido = JSON.stringify({
+    systemInstruction: { parts: [{ text: instrucoes(modo) }] },
+    contents: [
+      {
+        role: "user",
+        parts: [
+          { inlineData: { mimeType: m[1], data: m[2] } },
+          { text: modo === "print" ? "Quais peças foram compradas neste pedido?" : "Que peça é esta?" },
         ],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: "application/json",
-          responseSchema: ESQUEMA,
-        },
-      }),
-      signal: AbortSignal.timeout(50_000),
-    });
-  } catch {
-    return Response.json({ erro: "A IA demorou demais. Tente de novo." }, { status: 504 });
-  }
+      },
+    ],
+    generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseSchema: ESQUEMA },
+  });
 
-  const dados = (await resposta.json().catch(() => ({}))) as RespostaGemini;
-  if (!resposta.ok) {
-    console.error("analisar: erro do Gemini", MODELO, resposta.status, dados.error?.status, dados.error?.message);
-    if (resposta.status === 429) return Response.json({ erro: "Limite gratuito da IA atingido. Tente em um minuto." }, { status: 429 });
+  const inicio = Date.now();
+  let dados: RespostaGemini | null = null;
+  let ultimoStatus = 0;
+  for (const modelo of MODELOS) {
+    const resta = 55_000 - (Date.now() - inicio);
+    if (resta < 5_000) break;
+    try {
+      const resposta = await fetch(urlDo(modelo), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
+        body: pedido,
+        signal: AbortSignal.timeout(Math.min(resta, 25_000)),
+      });
+      const d = (await resposta.json().catch(() => ({}))) as RespostaGemini;
+      if (resposta.ok) {
+        dados = d;
+        break;
+      }
+      ultimoStatus = resposta.status;
+      console.error("analisar: erro do Gemini", modelo, resposta.status, d.error?.status, d.error?.message);
+      if (!TENTAR_OUTRO.has(resposta.status)) break;
+    } catch {
+      ultimoStatus = 504;
+      console.error("analisar: Gemini demorou demais", modelo);
+    }
+  }
+  if (!dados) {
+    if (ultimoStatus === 429) return Response.json({ erro: "Limite gratuito da IA atingido. Tente em um minuto." }, { status: 429 });
+    if (ultimoStatus === 504) return Response.json({ erro: "A IA demorou demais. Tente de novo." }, { status: 504 });
     return Response.json({ erro: "A IA está indisponível agora." }, { status: 502 });
   }
   if (dados.promptFeedback?.blockReason) return Response.json({ erro: "A IA não conseguiu ler esta imagem." }, { status: 422 });
