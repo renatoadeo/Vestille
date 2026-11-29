@@ -100,7 +100,8 @@ export function Montar({
       <h1>Monte seu look</h1>
       <p className="lead">Toque nas peças para montar. O sapato indicado aparece junto.</p>
 
-      <div className="palco" aria-label="Palco do look">
+      <div className="estudio">
+        <div className="palco" aria-label="Palco do look">
         {LUGARES.map(({ lugar, rotulo }) => {
           const p = lugar === "shoe" ? sapato : palco[lugar];
           const eSugestao = lugar === "shoe" && !!sugerido;
@@ -114,7 +115,9 @@ export function Montar({
               aria-label={p ? (eSugestao ? `Usar ${p.nome}` : `Tirar ${p.nome}`) : rotulo}
             >
               {p ? (
-                <Thumb peca={p}>{eSugestao && <span className="missing">sugerido</span>}</Thumb>
+                <Thumb peca={p}>
+                  {eSugestao ? <span className="missing">sugerido</span> : <span className="tirar" aria-hidden="true">×</span>}
+                </Thumb>
               ) : (
                 <span className="vazio">{bloqueado ? "Vestido" : rotulo}</span>
               )}
@@ -185,6 +188,7 @@ export function Montar({
             </button>
           )}
         </div>
+      </div>
       </div>
 
       {comPeca && ultima && (
