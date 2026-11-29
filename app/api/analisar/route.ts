@@ -3,6 +3,7 @@
    Só para quem está logado (o token do Supabase vem no cabeçalho Authorization), para não gastar a cota à toa.
    A chave fica só no servidor: variável GEMINI_API_KEY na Vercel. */
 import { createClient } from "@supabase/supabase-js";
+import { deduplicar, TIPOS_FOTO, type TipoFoto } from "@/lib/caixas";
 import { CATEGORIAS, CORES, ESTACOES, OCASIOES, PADROES, SLOT_DA_CATEGORIA, SUBCATEGORIAS, type NovaPeca } from "@/lib/data";
 
 export const runtime = "nodejs";
@@ -31,14 +32,21 @@ const TENTAR_OUTRO = new Set([404, 429, 500, 503, 504]);
 /** Formato da resposta no padrão de "responseSchema" do Gemini. */
 const ESQUEMA = {
   type: "OBJECT",
-  required: ["pecas"],
+  required: ["tipo_foto", "pecas"],
+  propertyOrdering: ["tipo_foto", "pecas"],
   properties: {
+    tipo_foto: {
+      type: "STRING",
+      enum: TIPOS_FOTO,
+      description:
+        "'peça avulsa': uma peça (ou um par de sapatos) no cabide, esticada, no chão ou em foto de catálogo. 'peças separadas': várias peças lado a lado sem se tocar (kit, flat-lay, grade de loja). 'pessoa vestindo': alguém usando as roupas.",
+    },
     pecas: {
       type: "ARRAY",
       items: {
         type: "OBJECT",
         required: ["nome", "categoria", "subcategoria", "cor", "padrao", "estacao", "ocasioes"],
-        propertyOrdering: ["nome", "categoria", "subcategoria", "cor", "padrao", "estacao", "ocasioes", "caixa"],
+        propertyOrdering: ["nome", "categoria", "subcategoria", "cor", "padrao", "estacao", "ocasioes", "principal", "caixa"],
         properties: {
           nome: { type: "STRING", description: "Nome curto em português, ex.: 'Camisa de linho bege'." },
           categoria: { type: "STRING", enum: CATEGORIAS },
@@ -47,10 +55,11 @@ const ESQUEMA = {
           padrao: { type: "STRING", enum: PADROES },
           estacao: { type: "STRING", enum: ESTACOES },
           ocasioes: { type: "ARRAY", items: { type: "STRING", enum: OCASIOES } },
+          principal: { type: "BOOLEAN", description: "true só para a peça em destaque da foto (a mais visível e inteira)." },
           caixa: {
             type: "ARRAY",
             items: { type: "INTEGER" },
-            description: "Onde a peça está na imagem: [ymin, xmin, ymax, xmax], normalizados de 0 a 1000.",
+            description: "Onde a peça inteira está na imagem, incluindo mangas, alças, gola e salto: [ymin, xmin, ymax, xmax], de 0 a 1000.",
           },
         },
       },
@@ -63,7 +72,12 @@ function instrucoes(modo: "peca" | "print") {
   const foco =
     modo === "print"
       ? "A imagem é o print de um pedido de loja on-line (Shein, Shopee, Mercado Livre etc.). Liste cada roupa ou sapato comprado, uma entrada por item. Ignore bolsas, acessórios, bijuterias, cosméticos e itens que não sejam roupa ou sapato."
-      : "A imagem é a foto de roupa ou sapato (no cabide, esticada, num kit ou vestida). Liste cada peça separadamente, uma entrada por peça: num kit com várias roupas lado a lado, uma para cada; numa pessoa vestindo peça de cima e de baixo, uma para cada; um par de sapatos é uma peça só. Para cada peça, preencha \"caixa\" com a área exata dela na imagem. Ignore bolsas, bijuterias, acessórios e peças cortadas pela borda quase por inteiro.";
+      : `A imagem é a foto de roupa ou sapato. Primeiro classifique em "tipo_foto":
+- "peça avulsa": uma peça só (no cabide, esticada, no chão, foto de catálogo ou de loja). Um par de sapatos é UMA peça. Devolva exatamente uma entrada.
+- "peças separadas": várias peças claramente separadas, lado a lado, sem se sobrepor (kit, flat-lay, grade de produtos). Devolva uma entrada por peça.
+- "pessoa vestindo": alguém usando a roupa (modelo, selfie, espelho). Liste as peças visíveis, mas marque "principal": true na peça em destaque (em geral a de cima, ou o vestido).
+Nunca repita a mesma peça: cada peça física aparece uma vez só, mesmo que pareça em dois lugares (reflexo, detalhe ampliado, foto repetida na grade).
+Para cada peça, preencha "caixa" com a área da peça inteira, com folga: inclua mangas, alças, gola, barra e salto. Ignore bolsas, bijuterias, acessórios e peças quase todas cortadas pela borda.`;
   return `Você cataloga peças para um guarda-roupa digital brasileiro. ${foco}
 
 Regras:
@@ -83,7 +97,7 @@ type RespostaGemini = {
 };
 
 /** Confere os valores devolvidos contra as listas do app (o Gemini às vezes foge do enum). */
-type Lida = Omit<NovaPeca, "tipo_slot" | "status"> & { caixa?: number[] };
+type Lida = Omit<NovaPeca, "tipo_slot" | "status"> & { caixa?: number[]; principal?: boolean };
 
 function limpar(p: Record<string, unknown>): Lida | null {
   const categoria = CATEGORIAS.find((c) => c === p.categoria);
@@ -98,6 +112,7 @@ function limpar(p: Record<string, unknown>): Lida | null {
     padrao: PADROES.find((x) => x === p.padrao) ?? "liso",
     estacao: ESTACOES.find((x) => x === p.estacao) ?? "todas",
     ocasioes: Array.isArray(p.ocasioes) ? OCASIOES.filter((o) => (p.ocasioes as unknown[]).includes(o)) : [],
+    ...(p.principal === true ? { principal: true } : {}),
     ...(Array.isArray(p.caixa) && p.caixa.length === 4 && p.caixa.every((v) => typeof v === "number") ? { caixa: p.caixa as number[] } : {}),
   };
 }
@@ -173,23 +188,27 @@ export async function POST(req: Request) {
 
   const texto = dados.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
   let lidas: Record<string, unknown>[];
+  let tipo: TipoFoto | undefined;
   try {
-    lidas = (JSON.parse(texto) as { pecas?: Record<string, unknown>[] }).pecas ?? [];
+    const j = JSON.parse(texto) as { pecas?: Record<string, unknown>[]; tipo_foto?: string };
+    lidas = j.pecas ?? [];
+    tipo = TIPOS_FOTO.find((t) => t === j.tipo_foto);
   } catch {
     console.error("analisar: resposta fora do formato", dados.candidates?.[0]?.finishReason, texto.slice(0, 200));
     return Response.json({ erro: "A IA respondeu num formato inesperado." }, { status: 502 });
   }
 
-  const pecas: (NovaPeca & { caixa?: number[] })[] = lidas
-    .map(limpar)
-    .filter((p): p is Lida => !!p)
-    .map(({ caixa, ...p }) => ({
+  const validas = lidas.map(limpar).filter((p): p is Lida => !!p);
+  // A mesma peça listada duas ou três vezes vira uma só (num print, duas unidades iguais podem ser compras de verdade)
+  const unicas = modo === "peca" ? deduplicar(validas) : validas;
+  const pecas: (NovaPeca & { caixa?: number[]; principal?: boolean })[] = unicas.map(({ caixa, principal, ...p }) => ({
       ...p,
       // A caixa só serve para recortar fotos; no print a imagem é da loja
       ...(modo === "peca" && caixa ? { caixa } : {}),
+      ...(modo === "peca" && principal ? { principal } : {}),
       ocasioes: p.ocasioes.length ? p.ocasioes : ["Dia a dia"],
       tipo_slot: SLOT_DA_CATEGORIA[p.categoria],
       status: modo === "print" ? "a caminho" : "no guarda-roupa",
     }));
-  return Response.json({ pecas });
+  return Response.json({ pecas, ...(modo === "peca" && tipo ? { tipo } : {}) });
 }

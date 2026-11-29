@@ -4,7 +4,8 @@
    Cada arquivo entra numa fila e é processado um por vez:
    - foto: tira o fundo no aparelho e a IA preenche os campos da peça;
    - print de pedido: a IA lista as peças compradas, que entram como "a caminho".
-   Kits e fotos com modelo viram uma peça por cartão: a IA devolve a caixa de cada peça e o recorte é feito por caixa.
+   Kits e flat-lays com peças claramente separadas viram uma peça por cartão: a IA devolve a caixa de cada peça e o recorte
+   é feito por caixa, com margem de respiro. Foto de alguém vestindo um conjunto vira um cartão só, sem fatiar.
    Os arquivos entram pelos botões, arrastando para a tela ou colando (Ctrl+V).
    No fim a pessoa revisa os cartões e salva tudo de uma vez. */
 import { useEffect, useRef, useState } from "react";
@@ -25,7 +26,9 @@ import {
   type Peca,
   type Status,
 } from "@/lib/data";
-import { ACEITOS, abrirImagem, caixaValida, ehImagem, recortarCaixa, type Caixa } from "@/lib/imagem";
+import { planejarRecorte, type Caixa, type TipoFoto } from "@/lib/caixas";
+import type { Foco } from "@/lib/fundo";
+import { ACEITOS, abrirImagem, ehImagem, recortarCaixa } from "@/lib/imagem";
 import { prepararRecorte, removerFundo } from "@/lib/recorte";
 import { Thumb } from "./Thumb";
 
@@ -75,8 +78,8 @@ function reduzir(img: HTMLImageElement, lado: number, qualidade = 0.82): string 
   return c.toDataURL("image/jpeg", qualidade);
 }
 
-type Lida = NovaPeca & { caixa?: number[] };
-type Resposta = { pecas: Lida[] } | { erro: string; status: number };
+type Lida = NovaPeca & { caixa?: number[]; principal?: boolean };
+type Resposta = { pecas: Lida[]; tipo?: TipoFoto } | { erro: string; status: number };
 
 async function lerComIA(modo: "peca" | "print", imagem: string, token: string): Promise<Resposta> {
   try {
@@ -87,7 +90,7 @@ async function lerComIA(modo: "peca" | "print", imagem: string, token: string): 
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return { erro: j.erro ?? "A IA não respondeu.", status: r.status };
-    return { pecas: j.pecas ?? [] };
+    return { pecas: j.pecas ?? [], tipo: j.tipo };
   } catch {
     return { erro: "Sem conexão com a IA agora.", status: 0 };
   }
@@ -206,10 +209,10 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
   }
 
   /** Tira o fundo de uma imagem (a foto inteira ou o trecho de uma peça). */
-  async function fotosDe(img: HTMLImageElement): Promise<{ fotos: Rascunho["fotos"] & {}; aviso?: string }> {
+  async function fotosDe(img: HTMLImageElement, foco?: Foco): Promise<{ fotos: Rascunho["fotos"] & {}; aviso?: string }> {
     const original = reduzir(img, 800);
     try {
-      const recorte = (await removerFundo(img))?.dataUrl;
+      const recorte = (await removerFundo(img, foco))?.dataUrl;
       return { fotos: { original, recorte }, aviso: recorte ? undefined : "Não achei a peça com clareza, mantive a foto original." };
     } catch {
       return { fotos: { original }, aviso: "Não deu para tirar o fundo agora, mantive a foto original." };
@@ -226,28 +229,26 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
     const lidas = "erro" in lida ? [] : lida.pecas;
     atualizar(item.id, { etapa: "tirando o fundo" });
 
-    // 2) Kit ou modelo com várias peças: recorta cada uma pela caixa antes de tirar o fundo
-    const caixas = lidas.map((p) => (caixaValida(p.caixa) ? (p.caixa as Caixa) : null));
-    const porCaixa = lidas.length > 1 && caixas.every(Boolean);
-    // Uma peça só: recorta pela caixa quando ela ocupa uma parte pequena da foto (um sapato no canto, por exemplo)
-    const caixaUnica = lidas.length === 1 && caixas[0] && ((caixas[0][2] - caixas[0][0]) * (caixas[0][3] - caixas[0][1])) / 1e6 < 0.45 ? caixas[0] : null;
+    // 2) Quantos cartões e onde recortar: só divide kits com peças separadas; repetições da mesma peça saem
+    const plano = planejarRecorte(lidas, "erro" in lida ? undefined : lida.tipo);
 
     const montar = async (p: Lida | null, caixa: Caixa | null) => {
-      let trecho: HTMLImageElement | null = null;
+      let trecho: { img: HTMLImageElement; foco: Foco } | null = null;
       try {
         if (caixa) trecho = await recortarCaixa(img, caixa).catch(() => null);
-        const { fotos, aviso } = await fotosDe(trecho ?? img);
-        const { caixa: _c, ...dados } = p ?? ({} as Lida);
+        const { fotos, aviso } = await fotosDe(trecho?.img ?? img, trecho?.foco);
+        const { caixa: _c, principal: _p, ...dados } = p ?? ({} as Lida);
         return { peca: { ...base, ...dados, status: "no guarda-roupa" as Status, chave: novaChave(), foto: fotos.recorte ?? fotos.original, fotos }, aviso };
       } finally {
-        if (trecho) URL.revokeObjectURL(trecho.src);
+        if (trecho) URL.revokeObjectURL(trecho.img.src);
       }
     };
 
-    const feitas = porCaixa
-      ? await Promise.all(lidas.map((p, i) => montar(p, caixas[i])))
-      : await Promise.all((lidas.length ? lidas : [null]).map((p) => montar(p, caixaUnica)));
+    // Um recorte por vez: o removedor de fundo é pesado no celular
+    const feitas: Awaited<ReturnType<typeof montar>>[] = [];
+    for (const c of plano.cartoes) feitas.push(await montar(c.peca, c.caixa));
     const avisos = [
+      plano.aviso,
       feitas.find((f) => f.aviso)?.aviso,
       "erro" in lida ? lida.erro : !lidas.length ? "A IA não reconheceu uma peça nesta foto. Preencha os campos." : undefined,
     ];
@@ -264,7 +265,7 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
       atualizar(item.id, { etapa: "erro", aviso: "Não encontrei roupas ou sapatos neste print." });
       return;
     }
-    atualizar(item.id, { etapa: "pronto", pecas: lida.pecas.map(({ caixa: _c, ...p }) => ({ ...p, status: "a caminho" as Status, chave: novaChave() })) });
+    atualizar(item.id, { etapa: "pronto", pecas: lida.pecas.map(({ caixa: _c, principal: _p, ...p }) => ({ ...p, status: "a caminho" as Status, chave: novaChave() })) });
   }
 
   async function tentarIA(item: Item, modo: "peca" | "print", imagem: string): Promise<Resposta> {

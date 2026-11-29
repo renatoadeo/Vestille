@@ -1,8 +1,12 @@
 /* Remoção de fundo no próprio navegador, antes do upload.
-   Usa os modelos abertos do MediaPipe (licença Apache 2.0), baixados só na primeira vez que a pessoa adiciona uma foto:
+   Se a foto já tem fundo claro e uniforme (catálogo, loja, peça fotografada num fundo branco), o fundo sai com um
+   flood-fill a partir das bordas (lib/fundo.ts), que não entra na peça: o removedor neural furava sapatos nude,
+   peças off-white e listras. Nas outras fotos usa os modelos abertos do MediaPipe (licença Apache 2.0), baixados só
+   na primeira vez que a pessoa adiciona uma foto:
    - "selfie multiclass": separa a roupa do corpo quando a foto é da pessoa vestida (o rosto e a pele saem);
    - "magic touch": recorta o objeto do centro da foto quando a peça está no cabide ou esticada numa superfície. */
 import type { ImageSegmenter, InteractiveSegmenter } from "@mediapipe/tasks-vision";
+import { analisarBorda, areaMascara, fecharFuros, manterFoco, preencherFundo, type Foco } from "./fundo";
 
 const MODELO_CORPO =
   "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite";
@@ -13,7 +17,7 @@ const ROUPA = 4;
 const LADO_ANALISE = 768;
 const SAIDA = { largura: 600, altura: 800 };
 
-export type MetodoRecorte = "roupa no corpo" | "peça solta";
+export type MetodoRecorte = "fundo limpo" | "roupa no corpo" | "peça solta";
 
 export interface Recorte {
   /** Foto recortada, 3:4, fundo transparente (WebP, ou PNG onde o navegador não gera WebP). */
@@ -71,7 +75,7 @@ function ajustarMascara(m: Float32Array, mw: number, mh: number, w: number, h: n
   return out;
 }
 
-const area = (m: Float32Array) => m.reduce((s, v) => s + (v > 0.5 ? 1 : 0), 0) / m.length;
+const area = areaMascara;
 
 /** Bordas suaves: abaixo de 0,3 some, acima de 0,7 fica inteiro. */
 const suavizar = (v: number) => {
@@ -112,31 +116,50 @@ function montarSaida(fonte: HTMLCanvasElement, mascara: Float32Array): string {
   return webp.startsWith("data:image/webp") ? webp : saida.toDataURL("image/png");
 }
 
-/** Recorta a peça. Devolve null se não encontrar uma peça clara na foto (aí a foto original é usada). */
-export async function removerFundo(img: HTMLImageElement): Promise<Recorte | null> {
-  const { corpo, objeto } = await carregarModelos();
+/** Recorta a peça. Devolve null se não encontrar uma peça clara na foto (aí a foto original é usada).
+   `foco`: onde a peça está dentro da imagem (sem a margem de respiro), para descartar pedaços de peças vizinhas. */
+export async function removerFundo(img: HTMLImageElement, foco?: Foco): Promise<Recorte | null> {
   const fonte = paraCanvas(img);
   const { width: w, height: h } = fonte;
+  const pixels = fonte.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, w, h).data;
 
-  // 1) Foto da pessoa vestida: fica só a roupa
-  const r1 = corpo.segment(fonte);
-  const m1 = r1.confidenceMasks?.[ROUPA];
-  let mascara = m1 ? ajustarMascara(m1.getAsFloat32Array(), m1.width, m1.height, w, h) : null;
-  r1.close();
+  // 0) Fundo já limpo: flood-fill das bordas, sem rede neural
+  const borda = analisarBorda(pixels, w, h);
+  if (borda.limpo) {
+    const m = manterFoco(preencherFundo(pixels, w, h, borda), w, h, foco);
+    const a = area(m);
+    // Se o fundo "vazou" para dentro da peça (peça branca em fundo branco) ou nada saiu, cai no removedor neural
+    if (a >= 0.03 && a <= 0.95) return { dataUrl: montarSaida(fonte, m), metodo: "fundo limpo" };
+  }
+
+  const { corpo, objeto } = await carregarModelos();
+
+  // 1) Foto da pessoa vestida: fica só a roupa. Recortes por caixa (kit, flat-lay, sapato no canto) nunca são de
+  //    alguém vestindo, e o modelo de corpo confunde peças vizinhas: vão direto para o passo 2.
+  let mascara: Float32Array | null = null;
   let metodo: MetodoRecorte = "roupa no corpo";
+  if (!foco) {
+    const r1 = corpo.segment(fonte);
+    const m1 = r1.confidenceMasks?.[ROUPA];
+    mascara = m1 ? ajustarMascara(m1.getAsFloat32Array(), m1.width, m1.height, w, h) : null;
+    r1.close();
+  }
 
-  // 2) Peça no cabide ou esticada: recorta o objeto do centro
+  // 2) Peça no cabide ou esticada: recorta o objeto do centro (ou do centro do foco)
   if (!mascara || area(mascara) < 0.08) {
-    const r2 = objeto.segment(fonte, { keypoint: { x: 0.5, y: 0.5 } });
-    // Fica com a máscara que marca o ponto do centro como peça
+    const ponto = foco ? { x: (foco.x0 + foco.x1) / 2, y: (foco.y0 + foco.y1) / 2 } : { x: 0.5, y: 0.5 };
+    const r2 = objeto.segment(fonte, { keypoint: ponto });
+    // Fica com a máscara que marca o ponto central como peça
     const candidatas = (r2.confidenceMasks ?? []).map((m) => ajustarMascara(m.getAsFloat32Array(), m.width, m.height, w, h));
-    const centro = Math.floor(h / 2) * w + Math.floor(w / 2);
+    const centro = Math.min(h - 1, Math.floor(ponto.y * h)) * w + Math.min(w - 1, Math.floor(ponto.x * w));
     mascara = candidatas.sort((a, b) => b[centro] - a[centro])[0] ?? null;
     r2.close();
     metodo = "peça solta";
   }
 
   if (!mascara) return null;
+  // Buracos no meio da peça (estampa clara, listra branca) voltam a ser peça; pedaços de vizinhas saem
+  mascara = manterFoco(fecharFuros(mascara, w, h), w, h, foco);
   const a = area(mascara);
   if (a < 0.03 || a > 0.97) return null;
   return { dataUrl: montarSaida(fonte, mascara), metodo };

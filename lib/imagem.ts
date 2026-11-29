@@ -3,6 +3,9 @@
    - a orientação EXIF é aplicada (foto tirada em pé não fica deitada);
    - o lado maior é reduzido para no máximo 1600 px num <canvas>. */
 
+import { comFolga, FOLGA, type Caixa } from "./caixas";
+import type { Foco } from "./fundo";
+
 export const LADO_MAXIMO = 1600;
 
 /** Extensões aceitas além de qualquer image/* (alguns sistemas mandam HEIC sem tipo). */
@@ -68,29 +71,27 @@ export async function abrirImagem(arquivo: File): Promise<HTMLImageElement> {
   return carregar(URL.createObjectURL(blob));
 }
 
-/** Caixa em coordenadas do Gemini: [ymin, xmin, ymax, xmax], de 0 a 1000. */
-export type Caixa = [number, number, number, number];
+export type { Caixa } from "./caixas";
+export { caixaValida } from "./caixas";
 
-/** Recorta o trecho da caixa (com uma folga) e devolve como nova imagem. */
-export async function recortarCaixa(img: HTMLImageElement, caixa: Caixa, folga = 0.04): Promise<HTMLImageElement> {
+/** Recorta o trecho da caixa com a margem de respiro (12 a 15% de cada lado, para não cortar manga, gola ou salto).
+   Devolve a imagem e o `foco`: onde a caixa original fica dentro do recorte, de 0 a 1. */
+export async function recortarCaixa(img: HTMLImageElement, caixa: Caixa, folga = FOLGA): Promise<{ img: HTMLImageElement; foco: Foco }> {
   const W = img.naturalWidth, H = img.naturalHeight;
   const [y0, x0, y1, x1] = caixa.map((v) => Math.min(1000, Math.max(0, v)) / 1000);
-  const fx = (x1 - x0) * folga + 0.01, fy = (y1 - y0) * folga + 0.01;
-  const sx = Math.max(0, x0 - fx) * W, sy = Math.max(0, y0 - fy) * H;
-  const sw = Math.min(1, x1 + fx) * W - sx, sh = Math.min(1, y1 + fy) * H - sy;
+  const [fy0, fx0, fy1, fx1] = comFolga(caixa, folga).map((v) => v / 1000);
+  const sx = fx0 * W, sy = fy0 * H, sw = (fx1 - fx0) * W, sh = (fy1 - fy0) * H;
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(sw));
   c.height = Math.max(1, Math.round(sh));
   c.getContext("2d")!.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
   const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
   if (!blob) throw new Error("recorte vazio");
-  return carregar(URL.createObjectURL(blob));
-}
-
-/** A caixa é útil se tiver tamanho razoável e não for a foto inteira. */
-export function caixaValida(c: unknown): c is Caixa {
-  if (!Array.isArray(c) || c.length !== 4 || !c.every((v) => typeof v === "number" && isFinite(v))) return false;
-  const [y0, x0, y1, x1] = c as number[];
-  const area = ((y1 - y0) * (x1 - x0)) / 1e6;
-  return y1 > y0 && x1 > x0 && area > 0.01;
+  const foco: Foco = {
+    x0: (x0 - fx0) / (fx1 - fx0),
+    y0: (y0 - fy0) / (fy1 - fy0),
+    x1: (x1 - fx0) / (fx1 - fx0),
+    y1: (y1 - fy0) / (fy1 - fy0),
+  };
+  return { img: await carregar(URL.createObjectURL(blob)), foco };
 }

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "tsc --noEmit",
     "validar": "tsx scripts/validar-motor.ts",
+    "validar:recorte": "tsx scripts/validar-recorte.ts",
     "prebuild": "node scripts/copiar-mediapipe.mjs",
     "predev": "node scripts/copiar-mediapipe.mjs"
   },
