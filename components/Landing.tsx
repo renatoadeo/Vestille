@@ -84,7 +84,7 @@ const PASSOS = [
   },
 ];
 
-export function Landing({ pecas, entrar }: { pecas: Peca[]; entrar: () => void }) {
+export function Landing({ pecas, entrar, criar }: { pecas: Peca[]; entrar: () => void; criar: () => void }) {
   const irPara = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
@@ -115,7 +115,7 @@ export function Landing({ pecas, entrar }: { pecas: Peca[]; entrar: () => void }
               Fotografe suas peças, deixe a IA catalogar e receba combinações pensadas para o seu dia, o seu clima e a sua agenda.
             </p>
             <div className="l-acoes">
-              <button className="btn" onClick={entrar}>
+              <button className="btn" onClick={criar}>
                 Criar meu closet
               </button>
               <a className="btn ghost" href="#guarda-roupa">
@@ -177,7 +177,7 @@ export function Landing({ pecas, entrar }: { pecas: Peca[]; entrar: () => void }
           <h2>Seu closet, finalmente em ordem.</h2>
           <p>Comece com cinco peças. Em minutos você já tem os primeiros looks.</p>
           <div className="l-acoes">
-            <button className="btn inverso" onClick={entrar}>
+            <button className="btn inverso" onClick={criar}>
               Criar meu closet
             </button>
             <a className="btn ghost inverso" href="#guarda-roupa">
