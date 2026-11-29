@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["lifestyle", "shopping"],
     start_url: "/",
     display: "standalone",
-    background_color: "#141414",
+    background_color: "#FAF9F6",
     theme_color: "#FAF9F6",
     lang: "pt-BR",
     icons: [

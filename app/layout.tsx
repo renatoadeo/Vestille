@@ -19,7 +19,10 @@ export const metadata: Metadata = {
   description: "Monte seu look com as roupas que você já tem.",
   applicationName: "Vestille",
   appleWebApp: { capable: true, title: "Vestille", statusBarStyle: "default" },
-  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192" }], apple: "/apple-touch-icon.png" },
+  icons: {
+    icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/favicon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192" }],
+    apple: "/apple-touch-icon.png",
+  },
   authors: [{ name: "Mercadoria Livre", url: "https://mercadorialivre.com.br" }],
   creator: "Mercadoria Livre",
   publisher: "Mercadoria Livre",
