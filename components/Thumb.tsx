@@ -1,4 +1,8 @@
-import { CORES, SHAPES, formaDaPeca, type Peca } from "@/lib/data";
+"use client";
+
+import { useId } from "react";
+import { CORES, type Peca } from "@/lib/data";
+import { FIGURAS, desenhoDaPeca, luminancia } from "@/lib/ilustracao";
 
 export function Thumb({ peca, children }: { peca: Peca; children?: React.ReactNode }) {
   if (peca.foto) {
@@ -12,17 +16,50 @@ export function Thumb({ peca, children }: { peca: Peca; children?: React.ReactNo
   }
   return (
     <div className="thumb">
-      <svg viewBox="0 0 100 100" role="img" aria-label={peca.nome}>
-        <g
-          fill={CORES[peca.cor]?.hex ?? "#999"}
-          stroke="var(--ink)"
-          strokeWidth={1.6}
-          strokeLinejoin="round"
-          dangerouslySetInnerHTML={{ __html: SHAPES[formaDaPeca(peca)] }}
-        />
-      </svg>
+      <Ilustracao peca={peca} />
       {children}
     </div>
+  );
+}
+
+/** Desenho editorial da peça (peças cadastradas sem foto): silhueta na cor da peça, contorno de 1px e costuras finas. */
+export function Ilustracao({ peca }: { peca: Peca }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const fig = FIGURAS[desenhoDaPeca(peca)];
+  const hex = CORES[peca.cor]?.hex ?? "#9A9A9A";
+  const clara = luminancia(hex) > 0.35;
+  const costura = clara ? "rgba(20,20,20,.38)" : "rgba(255,255,255,.42)";
+  const motivo = clara ? "rgba(20,20,20,.55)" : "rgba(250,249,246,.75)";
+  const padrao = peca.padrao;
+  return (
+    <svg className="ilus" viewBox={fig.vb ?? "0 0 100 100"} role="img" aria-label={`${peca.nome} (ilustração)`}>
+      {padrao !== "liso" && (
+        <defs>
+          <pattern id={`m${id}`} width={padrao === "xadrez" ? 8 : 6} height={padrao === "xadrez" ? 8 : 6} patternUnits="userSpaceOnUse">
+            {padrao === "listrado" && <rect width="6" height="2.2" fill={motivo} />}
+            {padrao === "xadrez" && (
+              <>
+                <rect width="8" height="2" fill={motivo} opacity=".55" />
+                <rect width="2" height="8" fill={motivo} opacity=".55" />
+              </>
+            )}
+            {padrao === "poá" && <circle cx="3" cy="3" r="1.1" fill={motivo} />}
+            {padrao === "estampado" && (
+              <>
+                <circle cx="1.5" cy="1.5" r="1.2" fill={motivo} />
+                <path d="M3.5 4.5q1.2-1.6 2.4 0" stroke={motivo} strokeWidth=".7" fill="none" />
+              </>
+            )}
+          </pattern>
+        </defs>
+      )}
+      <path d={fig.corpo} fill={hex} />
+      {padrao !== "liso" && <path d={fig.corpo} fill={`url(#m${id})`} />}
+      {fig.costura && <path d={fig.costura} fill="none" stroke={costura} strokeWidth={0.8} strokeLinecap="round" strokeLinejoin="round" />}
+      {fig.pesponto && <path d={fig.pesponto} fill="none" stroke="#C9A646" strokeWidth={0.7} strokeDasharray="1.4 1.1" />}
+      {fig.botoes?.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={1.15} fill={costura} />)}
+      <path d={fig.corpo} fill="none" stroke="var(--ink)" strokeWidth={1} strokeLinejoin="round" className="contorno" />
+    </svg>
   );
 }
 

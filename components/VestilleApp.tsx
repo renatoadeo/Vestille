@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  type NovaPeca,
   FILTROS,
   ROTULO_CATEGORIA,
   lojaUrl,
@@ -15,7 +16,11 @@ import { useAcervo } from "@/lib/useAcervo";
 import { Logo, Thumb } from "./Thumb";
 import { Assinatura } from "./RegistrarSW";
 import { Montar } from "./Montar";
-import { Adicionar } from "./Adicionar";
+import { Adicionar, type ModoAdicionar } from "./Adicionar";
+import { Basicas } from "./Basicas";
+import { fotoDaPeca } from "@/lib/fotoReal";
+import { prepararRecorte } from "@/lib/recorte";
+import { ACEITOS } from "@/lib/imagem";
 import { Planejar } from "./Planejar";
 import { RaioX } from "./RaioX";
 import { Landing } from "./Landing";
@@ -30,6 +35,7 @@ export default function VestilleApp() {
   const acervo = useAcervo();
   const [aba, setAba] = useState<Aba>("guarda-roupa");
   const [vista, setVista] = useState<Vista>("montar");
+  const [modoAdicionar, setModoAdicionar] = useState<ModoAdicionar>("fotos");
   const [aviso, setAviso] = useState<string | null>(null);
   const [aberta, setAberta] = useState<Peca | null>(null);
   const [foco, setFoco] = useState<Peca | null>(null);
@@ -61,14 +67,19 @@ export default function VestilleApp() {
       if (h === "semana" || h === "mala") {
         setAba("looks");
         setVista(h);
+      } else if (h === "lista" || h === "basicos") {
+        setAba("adicionar");
+        setModoAdicionar(h);
       } else if (h === "raio-x") {
         setAba("guarda-roupa");
         setVista("raio-x");
       } else {
         const a = ABAS.includes(h as Aba) ? (h as Aba) : "guarda-roupa";
         setAba(a);
+        if (a === "adicionar") setModoAdicionar("fotos");
         setVista(a === "guarda-roupa" ? "pecas" : "montar");
       }
+      setAberta(null); // mudar de seção fecha a peça aberta
       window.scrollTo(0, 0);
     };
     lerHash();
@@ -142,7 +153,17 @@ export default function VestilleApp() {
                   </a>
                 </nav>
               )}
-              {aba === "guarda-roupa" && vista !== "raio-x" && <GuardaRoupa pecas={acervo.pecas} abrir={setAberta} />}
+              {aba === "guarda-roupa" && vista !== "raio-x" && (
+                <GuardaRoupa
+                  pecas={acervo.pecas}
+                  abrir={setAberta}
+                  importar={(novas) => {
+                    acervo.adicionarPecas(novas);
+                    avisar(novas.length === 1 ? "Peça importada" : `${novas.length} peças importadas`);
+                    window.scrollTo(0, 0);
+                  }}
+                />
+              )}
               {aba === "guarda-roupa" && vista === "raio-x" && (
                 <RaioX
                   pecas={acervo.pecas}
@@ -190,6 +211,7 @@ export default function VestilleApp() {
               )}
               {aba === "adicionar" && (
                 <Adicionar
+                  modo={modoAdicionar}
                   token={acervo.sessao?.access_token}
                   entrar={() => abrirConta()}
                   salvar={(novas) => {
@@ -238,6 +260,14 @@ export default function VestilleApp() {
             setAberta(null);
             location.hash = "looks";
           }}
+          trocarFoto={async (arquivo) => {
+            const { dataUrl, semFundo } = await fotoDaPeca(arquivo);
+            const nova = await acervo.trocarFoto(aberta, dataUrl);
+            if (nova) {
+              setAberta(nova);
+              avisar(semFundo ? "Foto real aplicada" : "Foto aplicada (sem recorte de fundo)");
+            }
+          }}
           remover={() => {
             acervo.removerPeca(aberta);
             setAberta(null);
@@ -278,16 +308,26 @@ function NavLink({ aba, atual, rotulo, children }: { aba: Aba; atual: Aba; rotul
 }
 
 /* ---------------- Guarda-roupa ---------------- */
-function GuardaRoupa({ pecas, abrir }: { pecas: Peca[]; abrir: (p: Peca) => void }) {
+function GuardaRoupa({ pecas, abrir, importar }: { pecas: Peca[]; abrir: (p: Peca) => void; importar: (p: NovaPeca[]) => void }) {
   const [filtro, setFiltro] = useState("Tudo");
   const lista = pecas.filter((p) => filtro === "Tudo" || ROTULO_CATEGORIA[p.categoria] === filtro);
   if (!pecas.length)
     return (
       <>
         <h1>Seu closet</h1>
-        <p className="empty">
-          Ainda não há peças aqui. <a href="#adicionar">Adicione a primeira</a> com uma foto.
-        </p>
+        <p className="lead">Seu closet está vazio. Comece em segundos, sem tirar nenhuma foto: marque as peças que você já tem ou escreva uma lista.</p>
+        <div className="comecar">
+          <a className="comecar-op" href="#lista">
+            <b>Escrever lista</b>
+            <span>“1 blazer preto, 2 camisas brancas…” A IA separa cada peça.</span>
+          </a>
+          <a className="comecar-op" href="#adicionar">
+            <b>Enviar fotos ou prints</b>
+            <span>O fundo sai sozinho e a IA preenche os dados.</span>
+          </a>
+        </div>
+        <h2 className="sec">Começar com peças básicas</h2>
+        <Basicas importar={importar} />
       </>
     );
   return (
@@ -361,14 +401,22 @@ function DetalhePeca({
   verLooks,
   remover,
   desejar,
+  trocarFoto,
 }: {
   peca: Peca;
   fechar: () => void;
   verLooks: () => void;
   remover: () => void;
+  trocarFoto: (arquivo: File) => Promise<void>;
   desejar: (loja: Loja, preco: string) => void;
 }) {
   const [estadoBusca, setEstadoBusca] = useState<"nada" | "buscando" | "pronto">("nada");
+  const [trocando, setTrocando] = useState(false);
+  const campoFoto = useRef<HTMLInputElement>(null);
+  const escolherFoto = () => {
+    prepararRecorte(); // começa a baixar o removedor de fundo enquanto a pessoa escolhe
+    campoFoto.current?.click();
+  };
   const busca = `${peca.nome.toLowerCase()} ${peca.cor}`;
   const ofertas: [Loja, string][] = [
     ["Shopee", "R$ 49,90"],
@@ -379,8 +427,33 @@ function DetalhePeca({
     <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && fechar()}>
       <div className="sheet" role="dialog" aria-label={peca.nome}>
         <div className="big">
-          <Thumb peca={peca} />
+          <Thumb peca={peca}>{trocando && <span className="trocando"><span className="dot" />tirando o fundo</span>}</Thumb>
         </div>
+        <input
+          ref={campoFoto}
+          type="file"
+          accept={ACEITOS}
+          hidden
+          onChange={async (e) => {
+            const arquivo = e.target.files?.[0];
+            e.target.value = "";
+            if (!arquivo) return;
+            setTrocando(true);
+            try {
+              await trocarFoto(arquivo);
+            } finally {
+              setTrocando(false);
+            }
+          }}
+        />
+        {!peca.foto && (
+          <div className="foto-real">
+            <span>Ilustração. Troque por uma foto sua quando quiser.</span>
+            <button className="btn small" onClick={escolherFoto} disabled={trocando}>
+              Substituir por foto real
+            </button>
+          </div>
+        )}
         <h2>{peca.nome}</h2>
         <p className="lead">
           {peca.subcategoria} · {peca.cor}
@@ -401,6 +474,11 @@ function DetalhePeca({
           >
             Encontrar parecidas
           </button>
+          {peca.foto && (
+            <button className="btn ghost" onClick={escolherFoto} disabled={trocando}>
+              Trocar foto
+            </button>
+          )}
           <button className="btn ghost" onClick={remover}>
             Tirar do guarda-roupa
           </button>

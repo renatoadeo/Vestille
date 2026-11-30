@@ -30,14 +30,21 @@ import { planejarRecorte, type Caixa, type TipoFoto } from "@/lib/caixas";
 import type { Foco } from "@/lib/fundo";
 import { ACEITOS, abrirImagem, ehImagem, recortarCaixa } from "@/lib/imagem";
 import { prepararRecorte, removerFundo } from "@/lib/recorte";
+import { reduzir } from "@/lib/fotoReal";
+import { expandir, lerListaLocal } from "@/lib/cadastroRapido";
+import { Basicas } from "./Basicas";
 import { Thumb } from "./Thumb";
 
-type Origem = "foto" | "print";
+type Origem = "foto" | "print" | "lista";
+/** Abas da tela: fotos e prints, lista escrita ou peças básicas. */
+export type ModoAdicionar = "fotos" | "lista" | "basicos";
 type Etapa = "na fila" | "tirando o fundo" | "lendo com IA" | "pronto" | "erro";
 
 interface Rascunho extends NovaPeca {
   /** Chave local do cartão. */
   chave: string;
+  /** Aviso só deste cartão (ex.: cor não informada na lista). */
+  aviso?: string;
   /** Versões da foto, para a pessoa escolher. */
   fotos?: { recorte?: string; original: string };
 }
@@ -45,7 +52,10 @@ interface Rascunho extends NovaPeca {
 interface Item {
   id: string;
   origem: Origem;
-  arquivo: File;
+  /** Foto ou print; a lista escrita não tem arquivo. */
+  arquivo?: File;
+  /** Nome mostrado na fila. */
+  nome: string;
   etapa: Etapa;
   aviso?: string;
   pecas: Rascunho[];
@@ -65,28 +75,15 @@ const PADRAO: Omit<NovaPeca, "status"> = {
 let contador = 0;
 const novaChave = () => `r${Date.now().toString(36)}${(contador++).toString(36)}`;
 
-/** Reduz a imagem para JPEG com o lado maior em `lado` px. */
-function reduzir(img: HTMLImageElement, lado: number, qualidade = 0.82): string {
-  const escala = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.naturalWidth * escala);
-  c.height = Math.round(img.naturalHeight * escala);
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(0, 0, c.width, c.height);
-  ctx.drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", qualidade);
-}
-
 type Lida = NovaPeca & { caixa?: number[]; principal?: boolean };
 type Resposta = { pecas: Lida[]; tipo?: TipoFoto } | { erro: string; status: number };
 
-async function lerComIA(modo: "peca" | "print", imagem: string, token: string): Promise<Resposta> {
+async function lerComIA(modo: "peca" | "print" | "lista", conteudo: string, token: string): Promise<Resposta> {
   try {
     const r = await fetch("/api/analisar", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ modo, imagem }),
+      body: JSON.stringify(modo === "lista" ? { modo, texto: conteudo } : { modo, imagem: conteudo }),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return { erro: j.erro ?? "A IA não respondeu.", status: r.status };
@@ -96,7 +93,17 @@ async function lerComIA(modo: "peca" | "print", imagem: string, token: string): 
   }
 }
 
-export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) => void; token?: string; entrar: () => void }) {
+export function Adicionar({
+  salvar,
+  token,
+  entrar,
+  modo = "fotos",
+}: {
+  salvar: (p: NovaPeca[]) => void;
+  token?: string;
+  entrar: () => void;
+  modo?: ModoAdicionar;
+}) {
   const [fila, setFila] = useState<Item[]>([]);
   const processando = useRef(false);
   /** Lembra se a IA está desligada no servidor, para não tentar de novo a cada foto. */
@@ -116,9 +123,10 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
         origem,
         // Imagem colada vem sem nome
         arquivo: arquivo.name && arquivo.name !== "image.png" ? arquivo : new File([arquivo], `${origem === "print" ? "print" : "foto"} colado ${i + 1}.png`, { type: arquivo.type }),
-        etapa: "na fila",
+        etapa: "na fila" as Etapa,
         pecas: [],
-      }));
+      }))
+      .map((i) => ({ ...i, nome: i.arquivo.name }));
     setFila((f) => [...f, ...novos]);
   };
 
@@ -193,6 +201,7 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
   }, [fila]);
 
   async function processar(item: Item) {
+    if (!item.arquivo) return;
     let img: HTMLImageElement;
     try {
       img = await abrirImagem(item.arquivo);
@@ -268,6 +277,40 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
     atualizar(item.id, { etapa: "pronto", pecas: lida.pecas.map(({ caixa: _c, principal: _p, ...p }) => ({ ...p, status: "a caminho" as Status, chave: novaChave() })) });
   }
 
+  /** Lista escrita: a IA interpreta; sem conta ou se a IA falhar, a leitura simples do aparelho assume. */
+  const [texto, setTexto] = useState("");
+  async function lerLista() {
+    const t = texto.trim();
+    if (!t) return;
+    const item: Item = { id: novaChave(), origem: "lista", nome: t.length > 60 ? `${t.slice(0, 57)}…` : t, etapa: "lendo com IA", pecas: [] };
+    setFila((f) => [...f, item]);
+    setTexto("");
+    const local = lerListaLocal(t);
+    const avisos: string[] = [];
+    let pecas: Rascunho[] = [];
+    const ia = token && !iaDesligada.current ? await lerComIA("lista", t, token) : null;
+    if (ia && "erro" in ia && ia.status === 503) iaDesligada.current = true;
+    if (ia && !("erro" in ia) && ia.pecas.length) {
+      pecas = ia.pecas.map(({ caixa: _c, principal: _p, ...p }) => ({ ...p, chave: novaChave() }));
+    } else {
+      // Plano B: leitura por palavras-chave, no próprio aparelho
+      if (ia && "erro" in ia) avisos.push(`${ia.erro} Li a lista pelo modo simples; confira os cartões.`);
+      const semCor = new Set(local.itens.filter((i) => i.semCor).map((i) => i.peca.nome));
+      pecas = expandir(local.itens).map((p) => ({
+        ...p,
+        chave: novaChave(),
+        aviso: semCor.has(p.nome.replace(/ \d+$/, "")) ? "A cor não veio na lista: confira." : undefined,
+      }));
+      if (local.ignorados.length) avisos.push(`Não reconheci: ${local.ignorados.map((x) => `“${x}”`).join(", ")}.`);
+    }
+    if (!pecas.length) {
+      atualizar(item.id, { etapa: "erro", aviso: "Não encontrei roupas ou sapatos nessa lista. Tente algo como “2 camisas brancas, 1 calça jeans”." });
+      setTexto(t);
+      return;
+    }
+    atualizar(item.id, { etapa: "pronto", pecas, aviso: avisos.join(" ") || undefined });
+  }
+
   async function tentarIA(item: Item, modo: "peca" | "print", imagem: string): Promise<Resposta> {
     if (!token) return { erro: modo === "print" ? "Entre na sua conta para a IA ler prints." : "", status: 401 };
     if (iaDesligada.current) return { erro: "A leitura por IA ainda não está ativa. Preencha os campos.", status: 503 };
@@ -286,13 +329,36 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
   const pendentes = fila.filter((i) => i.etapa !== "pronto" && i.etapa !== "erro").length;
 
   const salvarTudo = () => {
-    salvar(prontas.map(({ chave: _c, fotos: _f, ...p }) => ({ ...p, nome: p.nome.trim() || "Peça" })));
+    salvar(prontas.map(({ chave: _c, fotos: _f, aviso: _a, ...p }) => ({ ...p, nome: p.nome.trim() || "Peça" })));
     setFila([]);
   };
 
   return (
     <>
       <h1>Adicionar peças</h1>
+      <nav className="subabas entrada-abas" aria-label="Como adicionar">
+        <a href="#adicionar" aria-current={modo === "fotos" ? "page" : undefined}>
+          Fotos e prints
+        </a>
+        <a href="#lista" aria-current={modo === "lista" ? "page" : undefined}>
+          Escrever lista
+        </a>
+        <a href="#basicos" aria-current={modo === "basicos" ? "page" : undefined}>
+          Peças básicas
+        </a>
+      </nav>
+
+      {modo === "lista" && <EscreverLista texto={texto} setTexto={setTexto} ler={lerLista} logado={!!token} entrar={entrar} ocupado={fila.some((i) => i.origem === "lista" && i.etapa === "lendo com IA")} />}
+
+      {modo === "basicos" && (
+        <>
+          <p className="lead">Marque as peças curinga que você já tem. Elas entram com uma ilustração e você troca por foto real quando quiser.</p>
+          <Basicas importar={salvar} />
+        </>
+      )}
+
+      {modo === "fotos" && (
+      <>
       <p className="lead">
         Escolha várias fotos ou prints de uma vez. O fundo sai sozinho e a IA preenche os dados; você só confere.
         <span className="so-desktop"> Também dá para arrastar os arquivos para esta tela ou colar um print com Ctrl+V.</span>
@@ -334,6 +400,11 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
         <input type="file" accept={ACEITOS} capture="environment" hidden onChange={(e) => (adicionarArquivos(e.target.files, "foto"), (e.target.value = ""))} />
         Ou tire uma foto agora
       </label>
+      <p className="atalho-lista">
+        Sem tempo para fotos? <a href="#lista">Escreva uma lista</a> ou <a href="#basicos">marque as peças básicas</a>.
+      </p>
+      </>
+      )}
 
       {arrastando && (
         <div className="soltar" aria-hidden>
@@ -351,20 +422,29 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
         </div>
       )}
 
-      {!!fila.length && (
+      {!!fila.length && modo !== "basicos" && (
         <section className="fila" aria-label="Fila de processamento">
           <h2 className="sec">
-            {pendentes ? `Processando ${pendentes} ${pendentes === 1 ? "arquivo" : "arquivos"}` : "Confira as peças"}
+            {pendentes ? `Processando ${pendentes} ${pendentes === 1 ? "item" : "itens"}` : "Confira as peças"}
           </h2>
           {fila.map((item) =>
             item.etapa === "pronto" ? (
-              item.pecas.map((p) => (
-                <CartaoRascunho key={p.chave} peca={p} aviso={item.aviso} mudar={(c) => mudarPeca(item.id, p.chave, c)} tirar={() => tirarPeca(item.id, p.chave)} />
-              ))
+              <div key={item.id} className="fila-grupo">
+                {item.origem === "lista" && item.aviso && <p className="note">{item.aviso}</p>}
+                {item.pecas.map((p) => (
+                  <CartaoRascunho
+                    key={p.chave}
+                    peca={p}
+                    aviso={p.aviso ?? (item.origem === "lista" ? undefined : item.aviso)}
+                    mudar={(c) => mudarPeca(item.id, p.chave, c)}
+                    tirar={() => tirarPeca(item.id, p.chave)}
+                  />
+                ))}
+              </div>
             ) : (
               <div key={item.id} className={`fila-item ${item.etapa === "erro" ? "erro" : ""}`}>
-                <span className="fila-tipo">{item.origem === "foto" ? "Foto" : "Print"}</span>
-                <span className="fila-nome">{item.arquivo.name}</span>
+                <span className="fila-tipo">{item.origem === "foto" ? "Foto" : item.origem === "print" ? "Print" : "Lista"}</span>
+                <span className="fila-nome">{item.nome}</span>
                 <span className="fila-etapa">
                   {item.etapa !== "erro" && <span className="dot" />}
                   {item.etapa === "erro" ? item.aviso : item.etapa}
@@ -394,15 +474,116 @@ export function Adicionar({ salvar, token, entrar }: { salvar: (p: NovaPeca[]) =
   );
 }
 
+/* ---------- Escrever lista ---------- */
+
+type Reconhecimento = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+
+const EXEMPLO_LISTA = "1 blazer preto, 2 camisas brancas, 1 calça jeans reta azul, 1 vestido midi bordô, 1 tênis branco";
+
+function EscreverLista({
+  texto,
+  setTexto,
+  ler,
+  logado,
+  entrar,
+  ocupado,
+}: {
+  texto: string;
+  setTexto: (t: string | ((v: string) => string)) => void;
+  ler: () => void;
+  logado: boolean;
+  entrar: () => void;
+  ocupado: boolean;
+}) {
+  // Ditado pelo navegador, quando houver (Chrome no Android e no computador). O microfone do teclado do celular também funciona.
+  const [ouvindo, setOuvindo] = useState(false);
+  const [podeDitar, setPodeDitar] = useState(false);
+  const rec = useRef<Reconhecimento | null>(null);
+  useEffect(() => {
+    const w = window as unknown as { SpeechRecognition?: new () => Reconhecimento; webkitSpeechRecognition?: new () => Reconhecimento };
+    setPodeDitar(!!(w.SpeechRecognition ?? w.webkitSpeechRecognition));
+    return () => rec.current?.stop();
+  }, []);
+  const ditar = () => {
+    if (ouvindo) return rec.current?.stop();
+    const w = window as unknown as { SpeechRecognition?: new () => Reconhecimento; webkitSpeechRecognition?: new () => Reconhecimento };
+    const R = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    if (!R) return;
+    const r = new R();
+    r.lang = "pt-BR";
+    r.continuous = true;
+    r.interimResults = false;
+    r.onresult = (e) => {
+      let dito = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) dito += e.results[i][0].transcript;
+      if (dito.trim()) setTexto((v) => (v.trim() ? `${v.trim()}, ${dito.trim()}` : dito.trim()));
+    };
+    r.onend = r.onerror = () => setOuvindo(false);
+    rec.current = r;
+    r.start();
+    setOuvindo(true);
+  };
+  return (
+    <div className="lista">
+      <p className="lead">
+        Escreva o que você tem no armário, do seu jeito. A IA separa cada peça com tipo, cor e ocasião, e cria uma ilustração de cada uma para você revisar e salvar.
+      </p>
+      {!logado && (
+        <p className="faixa">
+          Sem conta, a lista é lida pelo modo simples, por palavras-chave.{" "}
+          <button className="link" onClick={entrar}>
+            Entre
+          </button>{" "}
+          para a IA interpretar frases mais soltas.
+        </p>
+      )}
+      <label className="lista-campo">
+        <span>Sua lista</span>
+        <textarea
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          placeholder={EXEMPLO_LISTA}
+          rows={5}
+          maxLength={2000}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ler();
+          }}
+        />
+      </label>
+      <div className="row lista-acoes">
+        <button className="btn" onClick={ler} disabled={!texto.trim() || ocupado}>
+          {ocupado ? "Lendo a lista…" : "Separar as peças"}
+        </button>
+        {podeDitar && (
+          <button className={`btn ghost ${ouvindo ? "ouvindo" : ""}`} onClick={ditar} aria-pressed={ouvindo}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} aria-hidden>
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+            </svg>
+            {ouvindo ? "Parar de ditar" : "Ditar"}
+          </button>
+        )}
+        {!texto && (
+          <button className="link pequeno" onClick={() => setTexto(EXEMPLO_LISTA)}>
+            Usar o exemplo
+          </button>
+        )}
+      </div>
+      <p className="note">Dica: no celular, toque no microfone do teclado para ditar. Separe as peças com vírgula ou uma por linha.</p>
+    </div>
+  );
+}
+
 function CartaoRascunho({ peca, aviso, mudar, tirar }: { peca: Rascunho; aviso?: string; mudar: (c: Partial<Rascunho>) => void; tirar: () => void }) {
   const [aberto, setAberto] = useState(false);
   const vista = { ...peca, id: peca.chave } as Peca;
   return (
     <article className="rascunho">
       <div className="rascunho-foto">
-        <div className="preview recorte">
+        <div className={`preview ${peca.foto ? "recorte" : "desenho"}`}>
           <Thumb peca={vista}>{peca.status === "a caminho" && <span className="missing">a caminho</span>}</Thumb>
         </div>
+        {!peca.foto && <span className="ilus-rotulo">Ilustração</span>}
         {peca.fotos?.recorte && (
           <button className="link pequeno" onClick={() => mudar({ foto: peca.foto === peca.fotos!.recorte ? peca.fotos!.original : peca.fotos!.recorte })}>
             {peca.foto === peca.fotos.recorte ? "Usar foto original" : "Usar sem fundo"}
