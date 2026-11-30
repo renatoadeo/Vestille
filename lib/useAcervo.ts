@@ -198,6 +198,35 @@ export function useAcervo() {
     }
   };
 
+  /** Troca a ilustração (ou a foto antiga) por uma foto real. Devolve a peça atualizada, ou null se falhar. */
+  const trocarFoto = async (peca: Peca, dataUrl: string): Promise<Peca | null> => {
+    const aplicar = (p: Peca) => setAcervo((a) => ({ ...a, pecas: a.pecas.map((x) => (x.id === p.id ? p : x)) }));
+    if (!nuvem) {
+      const nova = { ...peca, foto: dataUrl };
+      aplicar(nova);
+      return nova;
+    }
+    const tipo = dataUrl.slice(5, dataUrl.indexOf(";")) || "image/jpeg";
+    // Nome novo a cada troca: evita a foto antiga presa no cache da URL assinada
+    const caminho = `${sessao!.user.id}/${peca.id}-${Date.now().toString(36)}.${tipo.split("/")[1] ?? "jpg"}`;
+    const { error: erroEnvio } = await supabase.storage.from("fotos").upload(caminho, await dataUrlParaBlob(dataUrl), { contentType: tipo });
+    if (erroEnvio) {
+      setErro("A foto não foi enviada. Tente de novo.");
+      return null;
+    }
+    const { error } = await supabase.from("pecas").update({ foto_path: caminho }).eq("id", peca.id);
+    if (error) {
+      await supabase.storage.from("fotos").remove([caminho]);
+      setErro("A foto não foi salva. Tente de novo.");
+      return null;
+    }
+    if (peca.fotoPath) await supabase.storage.from("fotos").remove([peca.fotoPath]);
+    const { data } = await supabase.storage.from("fotos").createSignedUrl(caminho, 60 * 60 * 24);
+    const nova = { ...peca, foto: data?.signedUrl ?? dataUrl, fotoPath: caminho };
+    aplicar(nova);
+    return nova;
+  };
+
   const removerPeca = async (peca: Peca) => {
     setAcervo((a) => ({ ...a, pecas: a.pecas.filter((p) => p.id !== peca.id) }));
     if (!nuvem) return;
@@ -248,6 +277,7 @@ export function useAcervo() {
     limparErro: () => setErro(null),
     adicionarPecas,
     removerPeca,
+    trocarFoto,
     adicionarDesejo,
     removerDesejo,
     salvarLook,

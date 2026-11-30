@@ -21,6 +21,12 @@ Feita no navegador, antes do upload (`lib/recorte.ts`). Foto com fundo claro e u
 
 Quantos cartões cada foto vira fica em `lib/caixas.ts`: só kits e flat-lays com peças separadas são divididos (com 14% de margem em volta de cada caixa); foto de alguém vestindo vira um cartão; peças repetidas pela IA (IoU > 0,5, mesma categoria e cor) saem. Testes: `npm run validar:recorte`.
 
+## Cadastro sem foto
+
+Na tela Adicionar há três abas: fotos e prints, **Escrever lista** e **Peças básicas**. A lista ("1 blazer preto, 2 camisas brancas…", digitada ou ditada) vai para `/api/analisar` com `modo: "lista"`, e o Gemini devolve cada peça com quantidade, categoria, cor e ocasiões; sem conta ou se a IA falhar, `lib/cadastroRapido.ts` lê a lista por palavras-chave no aparelho. O closet vazio mostra o checklist das 15 peças curinga (`BASICAS`).
+
+Peças sem foto aparecem com uma ilustração editorial em SVG (`lib/ilustracao.ts`), na cor e no padrão da peça, sem custo de IA. No detalhe da peça, "Substituir por foto real" tira o fundo no aparelho e troca a ilustração pela foto.
+
 ## Próximos passos
 
 - Motor de regras generalizado (regras universais + `user_rules`), validado com os 32 looks do protótipo.

@@ -144,38 +144,6 @@ export const CORES: Record<string, InfoCor> = {
 
 export const NEUTRAS = Object.keys(CORES).filter((c) => CORES[c].neutra);
 
-/* ---------- Ícones (só para peças sem foto: desenho da roupa, nunca de corpo) ---------- */
-
-export type Forma = "camiseta" | "camisa" | "blazer" | "calca" | "saia" | "vestido" | "sapato";
-
-export const SHAPES: Record<Forma, string> = {
-  camiseta: '<path d="M30 15 42 10q8 8 16 0l12 5 18 15-10 12-8-6v54H30V36l-8 6-10-12z"/>',
-  camisa:
-    '<path d="M30 14 43 9l7 10 7-10 13 5 18 18-9 11-9-7v54H30V40l-9 7-9-11z"/><path d="M50 19v70" fill="none"/>',
-  blazer:
-    '<path d="M30 14 43 9l7 9 7-9 13 5 16 14 4 60H76V42l-6-4v52H30V38l-6 4v48H10l4-60z"/><path d="M50 18v72" fill="none"/>',
-  calca: '<path d="M30 10h40l4 82H56L50 40l-6 52H26z"/>',
-  saia: '<path d="M34 15h32l16 70H18z"/>',
-  vestido: '<path d="M38 8h6q6 8 12 0h6l2 24 16 58H20l16-58z"/>',
-  sapato: '<path d="M12 60V48q8-2 18 2l16 8q24 2 40 8 4 6 0 12H14q-4-6-2-18z"/>',
-};
-
-export function formaDaPeca(p: Pick<Peca, "tipo_slot" | "subcategoria">): Forma {
-  const sub = p.subcategoria.toLowerCase();
-  switch (p.tipo_slot) {
-    case "shoe":
-      return "sapato";
-    case "bl":
-      return "blazer";
-    case "dress":
-      return "vestido";
-    case "bot":
-      return sub.includes("saia") ? "saia" : "calca";
-    default:
-      return sub.includes("camisa") || sub.includes("polo") ? "camisa" : "camiseta";
-  }
-}
-
 /* ---------- Exemplos do modo visitante (sem dados de nenhuma pessoa real) ---------- */
 
 const ex = (

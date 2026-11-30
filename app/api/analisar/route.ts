@@ -1,9 +1,11 @@
-/* Lê uma foto de peça ou o print de um pedido e devolve as peças com os atributos do Vestille.
+/* Lê uma foto de peça, o print de um pedido ou uma lista escrita ("1 blazer preto, 2 camisas brancas…")
+   e devolve as peças com os atributos do Vestille.
    Usa o Google Gemini (plano gratuito do AI Studio) pela API REST. O modelo pode ser trocado pela variável GEMINI_MODEL.
    Só para quem está logado (o token do Supabase vem no cabeçalho Authorization), para não gastar a cota à toa.
    A chave fica só no servidor: variável GEMINI_API_KEY na Vercel. */
 import { createClient } from "@supabase/supabase-js";
 import { deduplicar, TIPOS_FOTO, type TipoFoto } from "@/lib/caixas";
+import { expandir } from "@/lib/cadastroRapido";
 import { CATEGORIAS, CORES, ESTACOES, OCASIOES, PADROES, SLOT_DA_CATEGORIA, SUBCATEGORIAS, type NovaPeca } from "@/lib/data";
 
 export const runtime = "nodejs";
@@ -67,6 +69,44 @@ const ESQUEMA = {
   },
 };
 
+/** Lista escrita: cada item com a quantidade; sem caixa nem tipo de foto. */
+const ESQUEMA_LISTA = {
+  type: "OBJECT",
+  required: ["pecas"],
+  properties: {
+    pecas: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        required: ["quantidade", "nome", "categoria", "subcategoria", "cor", "padrao", "estacao", "ocasioes"],
+        propertyOrdering: ["quantidade", "nome", "categoria", "subcategoria", "cor", "padrao", "estacao", "ocasioes"],
+        properties: {
+          quantidade: { type: "INTEGER", description: "Quantas peças iguais a pessoa disse ter (padrão 1)." },
+          nome: { type: "STRING", description: "Nome curto no singular, em português, com tipo e cor, ex.: 'Camisa branca', 'Calça jeans reta azul'." },
+          categoria: { type: "STRING", enum: CATEGORIAS },
+          subcategoria: { type: "STRING", description: "Tipo da peça em português minúsculo, de preferência um dos exemplos dados." },
+          cor: { type: "STRING", enum: Object.keys(CORES) },
+          padrao: { type: "STRING", enum: PADROES },
+          estacao: { type: "STRING", enum: ESTACOES },
+          ocasioes: { type: "ARRAY", items: { type: "STRING", enum: OCASIOES } },
+        },
+      },
+    },
+  },
+};
+
+const INSTRUCOES_LISTA = () => `Você cataloga peças para um guarda-roupa digital brasileiro. A pessoa escreveu ou ditou, em linguagem natural, as roupas e sapatos que tem.
+Separe cada item mencionado numa entrada, com a quantidade dita ("duas camisas brancas" = quantidade 2, nome "Camisa branca").
+Regras:
+- Use só as categorias, cores, padrões, estações e ocasiões permitidas no esquema; escolha a cor mais próxima da dita. Se a cor não foi dita, use a mais comum para a peça (jeans = azul).
+- Subcategorias de referência:
+${CATEGORIAS.map((c) => `- ${c}: ${SUBCATEGORIAS[c].join(", ")}`).join("\n")}
+- Jaquetas, casacos e coletes vão em "blazer". Macacão vai em "vestido".
+- Estação: "calor" para tecidos leves e peças curtas, "frio" para lã, tricô e casacos pesados, "meia-estação" para peso intermediário, "todas" quando serve o ano todo.
+- Ocasiões: se a pessoa disse para que usa, respeite; senão marque as ocasiões em que a peça cabe com naturalidade.
+- Ignore bolsas, bijuterias, acessórios, cosméticos e o que não for roupa ou sapato. Não invente peças que não foram ditas.
+- Se o texto não citar nenhuma roupa ou sapato, devolva a lista vazia.`;
+
 function instrucoes(modo: "peca" | "print") {
   const subs = CATEGORIAS.map((c) => `- ${c}: ${SUBCATEGORIAS[c].join(", ")}`).join("\n");
   const foco =
@@ -128,12 +168,13 @@ export async function POST(req: Request) {
   const { data: usuario, error: erroUsuario } = await createClient(SUPABASE_URL, SUPABASE_KEY).auth.getUser(token);
   if (erroUsuario || !usuario.user) return Response.json({ erro: "Sessão expirada. Entre de novo." }, { status: 401 });
 
-  let corpo: { modo?: string; imagem?: string };
+  let corpo: { modo?: string; imagem?: string; texto?: string };
   try {
     corpo = await req.json();
   } catch {
     return Response.json({ erro: "Pedido inválido." }, { status: 400 });
   }
+  if (corpo.modo === "lista") return lerLista(chave, corpo.texto);
   const modo = corpo.modo === "print" ? "print" : "peca";
   const m = /^data:(image\/[a-z]+);base64,(.+)$/.exec(corpo.imagem ?? "");
   if (!m || !TIPOS_IMAGEM.includes(m[1] as TipoImagem)) return Response.json({ erro: "Imagem inválida." }, { status: 400 });
@@ -153,37 +194,9 @@ export async function POST(req: Request) {
     generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseSchema: ESQUEMA },
   });
 
-  const inicio = Date.now();
-  let dados: RespostaGemini | null = null;
-  let ultimoStatus = 0;
-  for (const modelo of MODELOS) {
-    const resta = 55_000 - (Date.now() - inicio);
-    if (resta < 5_000) break;
-    try {
-      const resposta = await fetch(urlDo(modelo), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
-        body: pedido,
-        signal: AbortSignal.timeout(Math.min(resta, 25_000)),
-      });
-      const d = (await resposta.json().catch(() => ({}))) as RespostaGemini;
-      if (resposta.ok) {
-        dados = d;
-        break;
-      }
-      ultimoStatus = resposta.status;
-      console.error("analisar: erro do Gemini", modelo, resposta.status, d.error?.status, d.error?.message);
-      if (!TENTAR_OUTRO.has(resposta.status)) break;
-    } catch {
-      ultimoStatus = 504;
-      console.error("analisar: Gemini demorou demais", modelo);
-    }
-  }
-  if (!dados) {
-    if (ultimoStatus === 429) return Response.json({ erro: "Limite gratuito da IA atingido. Tente em um minuto." }, { status: 429 });
-    if (ultimoStatus === 504) return Response.json({ erro: "A IA demorou demais. Tente de novo." }, { status: 504 });
-    return Response.json({ erro: "A IA está indisponível agora." }, { status: 502 });
-  }
+  const r = await chamarGemini(chave, pedido);
+  if ("erro" in r) return r.erro;
+  const dados = r.dados;
   if (dados.promptFeedback?.blockReason) return Response.json({ erro: "A IA não conseguiu ler esta imagem." }, { status: 422 });
 
   const texto = dados.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
@@ -211,4 +224,78 @@ export async function POST(req: Request) {
       status: modo === "print" ? "a caminho" : "no guarda-roupa",
     }));
   return Response.json({ pecas, ...(modo === "peca" && tipo ? { tipo } : {}) });
+}
+
+/** Tenta os modelos em ordem até um responder. */
+async function chamarGemini(chave: string, pedido: string): Promise<{ dados: RespostaGemini } | { erro: Response }> {
+  const inicio = Date.now();
+  let dados: RespostaGemini | null = null;
+  let ultimoStatus = 0;
+  for (const modelo of MODELOS) {
+    const resta = 55_000 - (Date.now() - inicio);
+    if (resta < 5_000) break;
+    try {
+      const resposta = await fetch(urlDo(modelo), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
+        body: pedido,
+        signal: AbortSignal.timeout(Math.min(resta, 25_000)),
+      });
+      const d = (await resposta.json().catch(() => ({}))) as RespostaGemini;
+      if (resposta.ok) {
+        dados = d;
+        break;
+      }
+      ultimoStatus = resposta.status;
+      console.error("analisar: erro do Gemini", modelo, resposta.status, d.error?.status, d.error?.message);
+      if (!TENTAR_OUTRO.has(resposta.status)) break;
+    } catch {
+      ultimoStatus = 504;
+      console.error("analisar: Gemini demorou demais", modelo);
+    }
+  }
+  if (dados) return { dados };
+  if (ultimoStatus === 429) return { erro: Response.json({ erro: "Limite gratuito da IA atingido. Tente em um minuto." }, { status: 429 }) };
+  if (ultimoStatus === 504) return { erro: Response.json({ erro: "A IA demorou demais. Tente de novo." }, { status: 504 }) };
+  return { erro: Response.json({ erro: "A IA está indisponível agora." }, { status: 502 }) };
+}
+
+/** Lista escrita ou ditada: devolve uma peça por unidade (quantidade 2 vira dois cartões). */
+async function lerLista(chave: string, texto: unknown) {
+  const t = typeof texto === "string" ? texto.trim() : "";
+  if (!t) return Response.json({ erro: "Escreva ao menos uma peça." }, { status: 400 });
+  if (t.length > 2000) return Response.json({ erro: "Lista longa demais. Divida em partes de até 2.000 letras." }, { status: 413 });
+  const pedido = JSON.stringify({
+    systemInstruction: { parts: [{ text: INSTRUCOES_LISTA() }] },
+    contents: [{ role: "user", parts: [{ text: t }] }],
+    generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseSchema: ESQUEMA_LISTA },
+  });
+  const r = await chamarGemini(chave, pedido);
+  if ("erro" in r) return r.erro;
+  const textoIA = r.dados.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  let lidas: Record<string, unknown>[];
+  try {
+    lidas = (JSON.parse(textoIA) as { pecas?: Record<string, unknown>[] }).pecas ?? [];
+  } catch {
+    console.error("lista: resposta fora do formato", textoIA.slice(0, 200));
+    return Response.json({ erro: "A IA respondeu num formato inesperado." }, { status: 502 });
+  }
+  const itens = lidas.flatMap((bruta) => {
+    const p = limpar(bruta);
+    if (!p) return [];
+    const { caixa: _c, principal: _p, ...dados } = p;
+    const q = typeof bruta.quantidade === "number" ? Math.round(bruta.quantidade) : 1;
+    return [
+      {
+        quantidade: Math.min(10, Math.max(1, q)),
+        peca: {
+          ...dados,
+          ocasioes: dados.ocasioes.length ? dados.ocasioes : ["Dia a dia"],
+          tipo_slot: SLOT_DA_CATEGORIA[dados.categoria],
+          status: "no guarda-roupa" as const,
+        },
+      },
+    ];
+  });
+  return Response.json({ pecas: expandir(itens) });
 }
