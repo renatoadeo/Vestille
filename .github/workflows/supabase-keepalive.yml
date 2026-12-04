@@ -1,0 +1,40 @@
+# Mantém o projeto Supabase ativo no plano gratuito (pausa após 7 dias sem atividade no banco).
+# A cada 3 dias chama https://vestille.com.br/api/health, que faz uma leitura mínima no banco.
+# Se o site não responder, faz a mesma leitura direto na API REST do Supabase, para o banco não pausar
+# por causa de um problema no site. Se as duas falharem, o job falha e o GitHub avisa por e-mail.
+# Custo zero: repositório público não consome minutos do GitHub Actions; só leitura, nada é gravado.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "17 12 */3 * *" # dias 1, 4, 7, 10… às 12:17 UTC (09:17 em Brasília)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HEALTH_URL: https://vestille.com.br/api/health
+      # Valores públicos (os mesmos que já estão no app, em lib/supabase.ts). Acesso protegido por RLS.
+      SUPABASE_URL: https://lfgmeetlflgfnbqkokia.supabase.co
+      SUPABASE_KEY: sb_publishable_8DLxhQIA1hWudXSSx6kfVg_GpnlTr5u
+    steps:
+      - name: Chamar /api/health
+        id: site
+        continue-on-error: true
+        run: |
+          resposta=$(curl -fsS --retry 3 --retry-delay 10 --max-time 30 "$HEALTH_URL")
+          echo "$resposta"
+          echo "$resposta" | grep -q '"ok":true'
+
+      - name: Plano B, leitura direta no Supabase
+        if: steps.site.outcome != 'success'
+        run: |
+          curl -fsS --retry 3 --retry-delay 10 --max-time 30 -o /dev/null -w "Supabase REST: HTTP %{http_code}\n" \
+            -H "apikey: $SUPABASE_KEY" \
+            "$SUPABASE_URL/rest/v1/pecas?select=id&limit=1"
+          echo "::warning::/api/health falhou; o banco foi mantido ativo pela API REST. Verifique o site."
