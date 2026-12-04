@@ -57,8 +57,9 @@ export default function VestilleApp() {
     setModoConta(modo);
     setContaAberta(true);
   };
-  /** Endereço sem seção (vestille.com.br puro): visitante vê a página inicial. */
-  const [inicio, setInicio] = useState(false);
+  /** Endereço sem seção (vestille.com.br puro): visitante vê a página inicial.
+      Começa como true para a página inicial sair pronta do servidor (é o que o Google lê). */
+  const [inicio, setInicio] = useState(true);
 
   useEffect(() => {
     const lerHash = () => {
@@ -101,9 +102,14 @@ export default function VestilleApp() {
 
   const logado = !!acervo.sessao;
 
+  // O script do <head> esconde a página inicial de quem tem sessão salva ou abriu uma seção;
+  // depois que a sessão foi conferida, a decisão passa a ser só daqui.
+  useEffect(() => {
+    if (acervo.pronto) delete document.documentElement.dataset.app;
+  }, [acervo.pronto]);
+
   // Quem chega sem conta vê a página inicial; quem já entrou vai direto para o closet
-  if (!acervo.pronto && inicio) return null; // evita piscar o app antes de saber se há sessão
-  if (acervo.pronto && !logado && inicio)
+  if (inicio && (!acervo.pronto || !logado))
     return (
       <>
         <Landing pecas={acervo.pecas} entrar={() => abrirConta()} criar={() => abrirConta("criar")} />

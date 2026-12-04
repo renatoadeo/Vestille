@@ -7,7 +7,9 @@
    Proporção 3:4 (sugestão: 1200×1600 ou maior). */
 import { useState } from "react";
 import type { Peca } from "@/lib/data";
+import { FAQ } from "@/lib/seo";
 import { Logo, Monograma, Thumb } from "./Thumb";
+import { Rodape } from "./Rodape";
 
 function Quadro({ src, legenda, alt, className }: { src: string; legenda: string; alt: string; className?: string }) {
   const [falhou, setFalhou] = useState(false);
@@ -100,6 +102,9 @@ export function Landing({ pecas, entrar, criar }: { pecas: Peca[]; entrar: () =>
           <a className="l-link so-largo" href="#guarda-roupa">
             Demonstração
           </a>
+          <a className="l-link so-largo" href="/dicas">
+            Dicas
+          </a>
           <button className="l-link" onClick={entrar}>
             Entrar
           </button>
@@ -109,10 +114,11 @@ export function Landing({ pecas, entrar, criar }: { pecas: Peca[]; entrar: () =>
       <main>
         <section className="l-hero">
           <div className="l-hero-texto">
-            <p className="l-sobre">Guarda-roupa digital</p>
-            <h1>Monte seu look com o que você já tem.</h1>
+            <p className="l-sobre">Guarda-roupa virtual com IA</p>
+            <h1>Monte e organize seus looks com IA, usando o que você já tem.</h1>
             <p className="l-sub">
-              Fotografe suas peças, deixe a IA catalogar e receba combinações pensadas para o seu dia, o seu clima e a sua agenda.
+              Fotografe suas peças, deixe a inteligência artificial catalogar o seu guarda-roupa e receba combinações de roupas pensadas para o seu
+              dia, o seu clima e a sua agenda.
             </p>
             <div className="l-acoes">
               <button className="btn" onClick={criar}>
@@ -172,6 +178,18 @@ export function Landing({ pecas, entrar, criar }: { pecas: Peca[]; entrar: () =>
           </ol>
         </section>
 
+        <section className="l-faq" id="perguntas" aria-labelledby="faq-titulo">
+          <p className="l-sobre">Perguntas frequentes</p>
+          <h2 id="faq-titulo">Tudo o que você precisa saber antes de começar.</h2>
+          <div className="l-faq-lista">
+            {FAQ.map((f, i) => (
+              <details key={f.pergunta} open={i === 0}>
+                <summary>{f.pergunta}</summary>
+                <p>{f.resposta}</p>
+              </details>
+            ))}
+          </div>
+        </section>
         <section className="l-chamada" aria-label="Comece agora">
           <Monograma traco={1} />
           <h2>Seu closet, finalmente em ordem.</h2>
@@ -187,30 +205,24 @@ export function Landing({ pecas, entrar, criar }: { pecas: Peca[]; entrar: () =>
         </section>
       </main>
 
-      <footer className="l-rodape">
-        <div className="l-rodape-marca">
-          <Logo />
-          <p>Monte seu look</p>
-        </div>
-        <nav aria-label="Rodapé">
-          <button className="l-link" onClick={() => irPara("como-funciona")}>
-            Como funciona
-          </button>
-          <a className="l-link" href="#guarda-roupa">
-            Demonstração
-          </a>
-          <button className="l-link" onClick={entrar}>
-            Entrar
-          </button>
-        </nav>
-        <p className="l-assinatura">
-          Vestille — Um produto{" "}
-          <a href="https://mercadorialivre.com.br" target="_blank" rel="noopener">
-            Mercadoria Livre
-          </a>
-        </p>
-        <p className="l-copy">© {new Date().getFullYear()} Mercadoria Livre. Todos os direitos reservados.</p>
-      </footer>
+      <Rodape
+        nav={
+          <>
+            <button className="l-link" onClick={() => irPara("como-funciona")}>
+              Como funciona
+            </button>
+            <button className="l-link" onClick={() => irPara("perguntas")}>
+              Perguntas
+            </button>
+            <a className="l-link" href="#guarda-roupa">
+              Demonstração
+            </a>
+            <button className="l-link" onClick={entrar}>
+              Entrar
+            </button>
+          </>
+        }
+      />
     </div>
   );
 }
