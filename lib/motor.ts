@@ -72,7 +72,7 @@ const FAMILIA: Record<string, string> = {
   dourado: "dourado",
 };
 // Jeans funciona como neutro: combina com quase tudo, em qualquer tom de azul.
-const familia = (p?: Peca | null) => (p ? (eJeans(p) ? "jeans" : (FAMILIA[p.cor] ?? p.cor)) : "");
+export const familia = (p?: Peca | null) => (p ? (eJeans(p) ? "jeans" : (FAMILIA[p.cor] ?? p.cor)) : "");
 const neutra = (p?: Peca | null) => !!p && (eJeans(p) || (CORES[p.cor]?.neutra ?? true));
 const tom = (p?: Peca | null) => (p ? (CORES[p.cor]?.tom ?? "medio") : "medio");
 const cinzaQualquer = (p?: Peca | null) => ["cinza", "cinza-escuro"].includes(familia(p));

@@ -642,3 +642,62 @@ html[data-app] .landing{visibility:hidden}
 @media (min-width:960px){
   .l-rodape .l-rodape-guias{grid-column:1/-1;justify-self:stretch;align-items:flex-start;border-top:1px solid var(--line);padding-top:26px}
 }
+
+/* Desejos: provador de compras */
+.subabas button{font:inherit;font-family:var(--body);text-transform:uppercase;letter-spacing:.12em;font-size:10.5px;color:var(--muted);background:none;border:0;border-bottom:1px solid transparent;border-radius:0;padding:10px 0 9px;margin-bottom:-1px;cursor:pointer}
+.subabas button[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+.desejo-entrada{margin-bottom:8px}
+.desejo-entrada .drop{padding:28px 16px}
+.desejo-entrada .note.centro{display:block;margin-top:12px}
+.desejo-entrada .faixa{margin-top:14px}
+.link-campo{display:grid;gap:12px;max-width:620px}
+.link-campo input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:0;padding:12px 13px;width:100%;text-transform:none;letter-spacing:normal;font-weight:400}
+.link-campo input[type=text]:focus{outline:none;border-color:var(--ink)}
+.link-campo .btn{justify-self:start}
+.link-campo .note{margin:0}
+.desejo-entrada.lista textarea{min-height:92px}
+.desejo-loja{margin-top:10px}
+.provador .sec{margin-top:44px}
+.desejo{border-top:1px solid var(--line);padding:22px 0 26px}
+.desejo:last-of-type{border-bottom:1px solid var(--line)}
+.desejo-topo{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;align-items:center}
+.desejo-foto .thumb{border:1px solid var(--line)}
+.desejo-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.desejo-info b{font-family:var(--display);font-weight:500;font-size:21px;line-height:1.15;text-transform:uppercase;letter-spacing:.06em}
+.desejo-info .meta{font-size:12px;color:var(--muted)}
+.desejo-info .store{font-size:9.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.desejo-info .store .price{color:var(--ink);font-weight:500}
+.desejo-numeros{margin:18px 0 14px}
+.desejo-numeros b{font-size:32px}
+.desejo .veredito{margin-bottom:14px}
+.desejo .veredito b{font-size:22px}
+.desejo .veredito p{margin:0;color:var(--ink);font-size:14px}
+.ai-inline{display:inline-flex;align-items:center;gap:8px;margin-left:10px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-ink)}
+.repetida{border:1px solid var(--evite);background:var(--card);padding:14px 16px;margin-bottom:16px}
+.repetida-rotulo{display:block;font-size:9.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--evite);margin-bottom:4px}
+.repetida p{margin:0 0 12px;font-size:13.5px}
+.repetida-pecas{display:flex;gap:12px;flex-wrap:wrap}
+.repetida-peca{width:76px;display:flex;flex-direction:column;gap:6px}
+.repetida-peca .thumb{border:1px solid var(--line)}
+.repetida-peca span{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.combos{margin-bottom:16px}
+.combos-rotulo{display:block;font-size:9.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.combo{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.combo-num{font-family:var(--display);font-style:italic;font-size:20px;color:var(--accent)}
+.combo-pecas{display:grid;grid-template-columns:repeat(4,minmax(0,64px));gap:8px}
+.combo-peca .thumb{border:1px solid var(--line)}
+.combo-peca.nova .thumb{border-color:var(--accent);outline:1px solid var(--accent);outline-offset:-4px}
+.combo-peca .missing{font-size:7.5px;padding:2px 4px;left:4px;top:4px}
+.combo-oc{grid-column:2;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.desejo-acoes{gap:10px 16px}
+@media (min-width:960px){
+  .desejo-entrada .drop{max-width:620px}
+  .desejo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 48px;padding:30px 0 34px}
+  .desejo-topo{grid-column:1;grid-template-columns:132px minmax(0,1fr)}
+  .desejo-numeros{grid-column:1;margin-bottom:16px}
+  .desejo .veredito{grid-column:1}
+  .desejo .repetida{grid-column:1}
+  .desejo .combos{grid-column:2;grid-row:1/span 5;margin:0;align-self:start}
+  .desejo-acoes{grid-column:1}
+  .combo-pecas{grid-template-columns:repeat(4,minmax(0,84px));gap:12px}
+}

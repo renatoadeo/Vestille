@@ -1,35 +1,21 @@
-/* Lê uma foto de peça, o print de um pedido ou uma lista escrita ("1 blazer preto, 2 camisas brancas…")
+/* Lê uma foto de peça, o print de um pedido, o print de um carrinho/vitrine (lista de desejos) ou uma lista escrita ("1 blazer preto, 2 camisas brancas…")
    e devolve as peças com os atributos do Vestille.
    Usa o Google Gemini (plano gratuito do AI Studio) pela API REST. O modelo pode ser trocado pela variável GEMINI_MODEL.
    Só para quem está logado (o token do Supabase vem no cabeçalho Authorization), para não gastar a cota à toa.
    A chave fica só no servidor: variável GEMINI_API_KEY na Vercel. */
-import { createClient } from "@supabase/supabase-js";
+import { autenticar, CAMPOS_PECA, chamarGemini, limpar, SUBCATEGORIAS_TEXTO, textoDe, type Lida } from "@/lib/gemini";
 import { deduplicar, TIPOS_FOTO, type TipoFoto } from "@/lib/caixas";
 import { expandir } from "@/lib/cadastroRapido";
-import { CATEGORIAS, CORES, ESTACOES, OCASIOES, PADROES, SLOT_DA_CATEGORIA, SUBCATEGORIAS, type NovaPeca } from "@/lib/data";
+import { CATEGORIAS, CORES, ESTACOES, LOJAS, normalizarLoja, OCASIOES, PADROES, SLOT_DA_CATEGORIA, SUBCATEGORIAS, type NovaPeca } from "@/lib/data";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://lfgmeetlflgfnbqkokia.supabase.co";
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_8DLxhQIA1hWudXSSx6kfVg_GpnlTr5u";
 
 const TIPOS_IMAGEM = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 type TipoImagem = (typeof TIPOS_IMAGEM)[number];
 const MAX_BYTES = 5 * 1024 * 1024;
 
-/* Modelos tentados em ordem: se um estiver fora do ar, lotado ou lento, passa para o próximo.
-   gemini-2.5-flash deixou de aceitar chaves novas em 2026. GEMINI_MODEL (opcional) entra na frente da lista. */
-const MODELOS = [
-  ...(process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : []),
-  // O "lite" responde em poucos segundos; os maiores andam lotados ou lentos no plano gratuito.
-  "gemini-flash-lite-latest",
-  "gemini-flash-latest",
-  "gemini-3.8-flash",
-].filter((m, i, a) => a.indexOf(m) === i);
-const urlDo = (modelo: string) => `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
-/** Respostas em que vale tentar o próximo modelo. */
-const TENTAR_OUTRO = new Set([404, 429, 500, 503, 504]);
 
 /** Formato da resposta no padrão de "responseSchema" do Gemini. */
 const ESQUEMA = {
@@ -130,32 +116,6 @@ ${subs}
 - Se não houver nenhuma roupa ou sapato na imagem, devolva a lista vazia.`;
 }
 
-type RespostaGemini = {
-  candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
-  promptFeedback?: { blockReason?: string };
-  error?: { code?: number; message?: string; status?: string };
-};
-
-/** Confere os valores devolvidos contra as listas do app (o Gemini às vezes foge do enum). */
-type Lida = Omit<NovaPeca, "tipo_slot" | "status"> & { caixa?: number[]; principal?: boolean };
-
-function limpar(p: Record<string, unknown>): Lida | null {
-  const categoria = CATEGORIAS.find((c) => c === p.categoria);
-  if (!categoria) return null;
-  const txt = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-  const cor = txt(p.cor).toLowerCase();
-  return {
-    nome: txt(p.nome) || "Nova peça",
-    categoria,
-    subcategoria: txt(p.subcategoria).toLowerCase() || SUBCATEGORIAS[categoria][0],
-    cor: cor in CORES ? cor : "preto",
-    padrao: PADROES.find((x) => x === p.padrao) ?? "liso",
-    estacao: ESTACOES.find((x) => x === p.estacao) ?? "todas",
-    ocasioes: Array.isArray(p.ocasioes) ? OCASIOES.filter((o) => (p.ocasioes as unknown[]).includes(o)) : [],
-    ...(p.principal === true ? { principal: true } : {}),
-    ...(Array.isArray(p.caixa) && p.caixa.length === 4 && p.caixa.every((v) => typeof v === "number") ? { caixa: p.caixa as number[] } : {}),
-  };
-}
 
 export async function POST(req: Request) {
   const chave = process.env.GEMINI_API_KEY;
@@ -163,10 +123,8 @@ export async function POST(req: Request) {
     return Response.json({ erro: "A leitura por IA ainda não foi ativada." }, { status: 503 });
   }
 
-  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return Response.json({ erro: "Entre na sua conta para usar a IA." }, { status: 401 });
-  const { data: usuario, error: erroUsuario } = await createClient(SUPABASE_URL, SUPABASE_KEY).auth.getUser(token);
-  if (erroUsuario || !usuario.user) return Response.json({ erro: "Sessão expirada. Entre de novo." }, { status: 401 });
+  const negado = await autenticar(req);
+  if (negado) return negado;
 
   let corpo: { modo?: string; imagem?: string; texto?: string };
   try {
@@ -179,6 +137,7 @@ export async function POST(req: Request) {
   const m = /^data:(image\/[a-z]+);base64,(.+)$/.exec(corpo.imagem ?? "");
   if (!m || !TIPOS_IMAGEM.includes(m[1] as TipoImagem)) return Response.json({ erro: "Imagem inválida." }, { status: 400 });
   if ((m[2].length * 3) / 4 > MAX_BYTES) return Response.json({ erro: "Imagem grande demais." }, { status: 413 });
+  if (corpo.modo === "carrinho") return lerCarrinho(chave, m[1], m[2]);
 
   const pedido = JSON.stringify({
     systemInstruction: { parts: [{ text: instrucoes(modo) }] },
@@ -226,40 +185,6 @@ export async function POST(req: Request) {
   return Response.json({ pecas, ...(modo === "peca" && tipo ? { tipo } : {}) });
 }
 
-/** Tenta os modelos em ordem até um responder. */
-async function chamarGemini(chave: string, pedido: string): Promise<{ dados: RespostaGemini } | { erro: Response }> {
-  const inicio = Date.now();
-  let dados: RespostaGemini | null = null;
-  let ultimoStatus = 0;
-  for (const modelo of MODELOS) {
-    const resta = 55_000 - (Date.now() - inicio);
-    if (resta < 5_000) break;
-    try {
-      const resposta = await fetch(urlDo(modelo), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
-        body: pedido,
-        signal: AbortSignal.timeout(Math.min(resta, 25_000)),
-      });
-      const d = (await resposta.json().catch(() => ({}))) as RespostaGemini;
-      if (resposta.ok) {
-        dados = d;
-        break;
-      }
-      ultimoStatus = resposta.status;
-      console.error("analisar: erro do Gemini", modelo, resposta.status, d.error?.status, d.error?.message);
-      if (!TENTAR_OUTRO.has(resposta.status)) break;
-    } catch {
-      ultimoStatus = 504;
-      console.error("analisar: Gemini demorou demais", modelo);
-    }
-  }
-  if (dados) return { dados };
-  if (ultimoStatus === 429) return { erro: Response.json({ erro: "Limite gratuito da IA atingido. Tente em um minuto." }, { status: 429 }) };
-  if (ultimoStatus === 504) return { erro: Response.json({ erro: "A IA demorou demais. Tente de novo." }, { status: 504 }) };
-  return { erro: Response.json({ erro: "A IA está indisponível agora." }, { status: 502 }) };
-}
-
 /** Lista escrita ou ditada: devolve uma peça por unidade (quantidade 2 vira dois cartões). */
 async function lerLista(chave: string, texto: unknown) {
   const t = typeof texto === "string" ? texto.trim() : "";
@@ -298,4 +223,80 @@ async function lerLista(chave: string, texto: unknown) {
     ];
   });
   return Response.json({ pecas: expandir(itens) });
+}
+
+/* ---------- Print do carrinho ou da vitrine da loja (lista de desejos) ---------- */
+
+const ESQUEMA_CARRINHO = {
+  type: "OBJECT",
+  required: ["pecas"],
+  properties: {
+    loja: { type: "STRING", enum: LOJAS, description: "Loja do print, se der para reconhecer pelo visual ou pelo nome." },
+    pecas: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        required: ["nome", "categoria", "subcategoria", "cor", "padrao", "estacao", "ocasioes", "caixa"],
+        propertyOrdering: ["nome", "categoria", "subcategoria", "cor", "padrao", "estacao", "ocasioes", "preco", "caixa"],
+        properties: {
+          ...CAMPOS_PECA,
+          preco: { type: "STRING", description: "Preço do item como aparece no print, ex.: 'R$ 59,90'. Vazio se não aparecer." },
+          caixa: {
+            type: "ARRAY",
+            items: { type: "INTEGER" },
+            description: "Onde está a FOTO do produto (a miniatura), sem o texto ao lado: [ymin, xmin, ymax, xmax], de 0 a 1000.",
+          },
+        },
+      },
+    },
+  },
+};
+
+const INSTRUCOES_CARRINHO = () => `Você ajuda a decidir compras de roupa. A imagem é o print de um carrinho, de uma lista de favoritos ou da vitrine de uma loja on-line (Shein, Shopee, Mercado Livre etc.).
+Liste cada roupa ou sapato que aparece com foto, uma entrada por produto, na ordem em que aparecem (de cima para baixo, da esquerda para a direita).
+Regras:
+- "caixa" é a área da miniatura do produto (só a foto, sem o nome, o preço ou os botões). Seja preciso: ela vai ser recortada.
+- "nome": curto, em português, com tipo e cor (não copie o título enorme da loja).
+- "preco": o preço que aparece junto do item, no formato "R$ 59,90".
+- Use só as categorias, cores, padrões, estações e ocasiões permitidas no esquema; escolha a cor mais próxima da cor principal.
+- Subcategorias de referência:
+${SUBCATEGORIAS_TEXTO()}
+- Jaquetas, casacos e coletes vão em "blazer". Macacão vai em "vestido".
+- Ignore bolsas, bijuterias, acessórios, cosméticos, banners, anúncios e produtos cortados pela borda.
+- Se não houver nenhuma roupa ou sapato, devolva a lista vazia.`;
+
+async function lerCarrinho(chave: string, mime: string, dados: string) {
+  const pedido = JSON.stringify({
+    systemInstruction: { parts: [{ text: INSTRUCOES_CARRINHO() }] },
+    contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: dados } }, { text: "Quais roupas e sapatos estão neste print?" }] }],
+    generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseSchema: ESQUEMA_CARRINHO },
+  });
+  const r = await chamarGemini(chave, pedido);
+  if ("erro" in r) return r.erro;
+  if (r.dados.promptFeedback?.blockReason) return Response.json({ erro: "A IA não conseguiu ler este print." }, { status: 422 });
+  const texto = textoDe(r.dados);
+  let j: { loja?: string; pecas?: Record<string, unknown>[] };
+  try {
+    j = JSON.parse(texto);
+  } catch {
+    console.error("carrinho: resposta fora do formato", texto.slice(0, 200));
+    return Response.json({ erro: "A IA respondeu num formato inesperado." }, { status: 502 });
+  }
+  const loja = normalizarLoja(j.loja);
+  const pecas = (j.pecas ?? []).flatMap((bruta) => {
+    const p = limpar(bruta);
+    if (!p) return [];
+    const { principal: _p, ...dadosPeca } = p;
+    const preco = typeof bruta.preco === "string" ? bruta.preco.trim().slice(0, 30) : "";
+    return [
+      {
+        ...dadosPeca,
+        ocasioes: p.ocasioes.length ? p.ocasioes : ["Dia a dia"],
+        tipo_slot: SLOT_DA_CATEGORIA[p.categoria],
+        status: "no guarda-roupa" as const,
+        preco,
+      },
+    ];
+  });
+  return Response.json({ pecas, loja });
 }

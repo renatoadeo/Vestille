@@ -31,11 +31,16 @@ export interface Peca {
 
 export type NovaPeca = Omit<Peca, "id">;
 
-export type Loja = "Shopee" | "Mercado Livre";
+/** Lojas conhecidas; um link de outra loja entra como "Outra loja". */
+export const LOJAS = ["Shopee", "Shein", "Mercado Livre", "Outra loja"] as const;
+export type Loja = (typeof LOJAS)[number];
 
 export interface Desejo extends Peca {
   loja: Loja;
+  /** Preço como a loja mostra (ex.: "R$ 89,90"); vazio quando não se sabe. */
   preco: string;
+  /** Link do produto, quando a peça veio de um link. */
+  url?: string;
 }
 
 export interface PecaNoLook extends Peca {
@@ -193,5 +198,30 @@ export const DESEJOS_EXEMPLO: Desejo[] = [
 
 export function lojaUrl(loja: Loja, busca: string) {
   const q = encodeURIComponent(busca);
-  return loja === "Shopee" ? `https://shopee.com.br/search?keyword=${q}` : `https://lista.mercadolivre.com.br/${q}`;
+  if (loja === "Shopee") return `https://shopee.com.br/search?keyword=${q}`;
+  if (loja === "Shein") return `https://br.shein.com/pdsearch/${q}/`;
+  return `https://lista.mercadolivre.com.br/${q}`;
+}
+
+/** Reconhece a loja pelo endereço (inclui os links curtos de compartilhar). */
+export function lojaDoLink(url: string): Loja {
+  let host = "";
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return "Outra loja";
+  }
+  if (/(^|\.)shopee\.|shp\.ee$/.test(host)) return "Shopee";
+  if (/(^|\.)shein\.|sheinlink|shein\.top/.test(host)) return "Shein";
+  if (/mercadoli[bv]re\.|mercadolivre|meli\.la$|mlstatic/.test(host)) return "Mercado Livre";
+  return "Outra loja";
+}
+
+/** Loja citada por nome num texto ou na resposta da IA. */
+export function normalizarLoja(texto: unknown): Loja {
+  const t = typeof texto === "string" ? texto.toLowerCase() : "";
+  if (t.includes("shopee")) return "Shopee";
+  if (t.includes("shein")) return "Shein";
+  if (t.includes("mercado")) return "Mercado Livre";
+  return "Outra loja";
 }

@@ -6,7 +6,6 @@ import {
   FILTROS,
   ROTULO_CATEGORIA,
   lojaUrl,
-  type Desejo,
   type Loja,
   type Peca,
 } from "@/lib/data";
@@ -25,6 +24,7 @@ import { Planejar } from "./Planejar";
 import { RaioX } from "./RaioX";
 import { Landing } from "./Landing";
 import { Conta, type ModoConta } from "./Conta";
+import { Desejos } from "./Desejos";
 
 type Aba = "guarda-roupa" | "looks" | "adicionar" | "desejos";
 const ABAS: Aba[] = ["guarda-roupa", "looks", "adicionar", "desejos"];
@@ -227,7 +227,28 @@ export default function VestilleApp() {
                   }}
                 />
               )}
-              {aba === "desejos" && <Desejos desejos={acervo.desejos} remover={acervo.removerDesejo} />}
+              {aba === "desejos" && (
+                <Desejos
+                  desejos={acervo.desejos}
+                  pecas={acervo.pecas}
+                  regras={logado ? acervo.regras : REGRAS_EXEMPLO}
+                  token={acervo.sessao?.access_token}
+                  entrar={() => abrirConta()}
+                  salvar={(novos) => {
+                    acervo.adicionarDesejos(novos);
+                    avisar(novos.length === 1 ? "Adicionada à lista de desejos" : `${novos.length} peças na lista de desejos`);
+                  }}
+                  remover={(d) => {
+                    acervo.removerDesejo(d);
+                    avisar("Removida da lista");
+                  }}
+                  mover={async (d) => {
+                    const ok = await acervo.moverParaCloset(d);
+                    if (ok) avisar("Peça movida para o closet");
+                    return ok;
+                  }}
+                />
+              )}
             </>
           )}
           <Assinatura />
@@ -363,39 +384,6 @@ function GuardaRoupa({ pecas, abrir, importar }: { pecas: Peca[]; abrir: (p: Pec
       ) : (
         <p className="empty">Nenhuma peça nesse filtro ainda.</p>
       )}
-    </>
-  );
-}
-
-/* ---------------- Desejos ---------------- */
-function Desejos({ desejos, remover }: { desejos: Desejo[]; remover: (id: string) => void }) {
-  return (
-    <>
-      <h1>Lista de desejos</h1>
-      <p className="lead">Peças que você quer comprar. Elas já aparecem nos looks sugeridos.</p>
-      {desejos.length ? (
-        desejos.map((d) => (
-          <div className="wish" key={d.id}>
-            <Thumb peca={d} />
-            <div className="info">
-              <span className="store">{d.loja}</span>
-              <b>{d.nome}</b>
-              <span className="price">{d.preco}</span> <span>· preço de exemplo</span>
-            </div>
-            <div className="row col">
-              <a className="btn small" href={lojaUrl(d.loja, `${d.nome} ${d.cor}`)} target="_blank" rel="noopener">
-                Comprar
-              </a>
-              <button className="btn small ghost" onClick={() => remover(d.id)}>
-                Remover
-              </button>
-            </div>
-          </div>
-        ))
-      ) : (
-        <p className="empty">Sua lista está vazia. Abra uma peça e toque em &quot;Encontrar parecidas&quot;.</p>
-      )}
-      <p className="note">Em breve o botão Comprar usará link de afiliado: a Vestille recebe uma comissão, sem custo extra para você.</p>
     </>
   );
 }
