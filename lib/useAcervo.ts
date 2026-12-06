@@ -126,7 +126,7 @@ export function useAcervo() {
       setErro("Não foi possível carregar seus dados. Verifique a internet e tente de novo.");
       return;
     }
-    const caminhos = p.data.map((x) => x.foto_path).filter(Boolean) as string[];
+    const caminhos = [...p.data, ...d.data].map((x) => x.foto_path).filter(Boolean) as string[];
     const assinadas: Record<string, string> = {};
     if (caminhos.length) {
       const { data } = await supabase.storage.from("fotos").createSignedUrls(caminhos, 60 * 60 * 24);
@@ -138,7 +138,14 @@ export function useAcervo() {
         foto: x.foto_path ? assinadas[x.foto_path] : undefined,
         fotoPath: x.foto_path ?? undefined,
       })),
-      desejos: d.data.map((x) => ({ ...daLinha(x), loja: x.loja, preco: x.preco ?? "" })),
+      desejos: d.data.map((x) => ({
+        ...daLinha(x),
+        loja: x.loja,
+        preco: x.preco ?? "",
+        url: x.url ?? undefined,
+        foto: x.foto_path ? assinadas[x.foto_path] : undefined,
+        fotoPath: x.foto_path ?? undefined,
+      })),
       salvos: l.data.map((x) => ({ id: x.id, pecas: atualizar(x.pecas as PecaNoLook[]) })),
       regras: r.data.map((x) => ({
         id: x.id,
@@ -235,21 +242,76 @@ export function useAcervo() {
     if (peca.fotoPath) await supabase.storage.from("fotos").remove([peca.fotoPath]);
   };
 
-  const adicionarDesejo = async (d: Omit<Desejo, "id">) => {
-    const novo: Desejo = { ...d, id: novoId(), foto: undefined, fotoPath: undefined, status: "no guarda-roupa" };
-    setAcervo((a) => ({ ...a, desejos: [...a.desejos, novo] }));
-    if (!nuvem) return;
-    const { error } = await supabase
-      .from("desejos")
-      .insert({ id: novo.id, ...paraLinha(novo), loja: novo.loja, preco: novo.preco });
-    if (error) falhou("O desejo não foi salvo. Tente de novo.");
+  /** Envia a foto (data URL) para o bucket e devolve o caminho, ou null se não havia foto nova. */
+  const enviarFoto = async (dataUrl: string | undefined, nome: string): Promise<string | null | false> => {
+    if (!dataUrl?.startsWith("data:")) return null;
+    const tipo = dataUrl.slice(5, dataUrl.indexOf(";")) || "image/jpeg";
+    const caminho = `${sessao!.user.id}/${nome}.${tipo.split("/")[1] ?? "jpg"}`;
+    const { error } = await supabase.storage.from("fotos").upload(caminho, await dataUrlParaBlob(dataUrl), { contentType: tipo });
+    return error ? false : caminho;
   };
 
-  const removerDesejo = async (id: string) => {
-    setAcervo((a) => ({ ...a, desejos: a.desejos.filter((d) => d.id !== id) }));
+  /** Lista de desejos: peças que a pessoa pensa em comprar (print do carrinho, link ou descrição). */
+  const adicionarDesejos = async (novos: Omit<Desejo, "id">[]) => {
+    const comId: Desejo[] = novos.map((d) => ({ ...d, id: novoId(), fotoPath: undefined, status: "no guarda-roupa" }));
+    setAcervo((a) => ({ ...a, desejos: [...comId, ...a.desejos] }));
     if (!nuvem) return;
-    const { error } = await supabase.from("desejos").delete().eq("id", id);
-    if (error) falhou("O desejo não foi removido. Tente de novo.");
+    for (const d of comId) {
+      const foto_path = await enviarFoto(d.foto, `desejos/${d.id}`);
+      if (foto_path === false) return falhou("A foto do desejo não foi enviada. Tente de novo.");
+      const { error } = await supabase.from("desejos").insert({
+        id: d.id,
+        ...paraLinha(d),
+        loja: d.loja,
+        preco: d.preco || null,
+        url: d.url ?? null,
+        observacoes: d.observacoes ?? null,
+        foto_path,
+      });
+      if (error) return falhou("O desejo não foi salvo. Tente de novo.");
+      if (foto_path) setAcervo((a) => ({ ...a, desejos: a.desejos.map((x) => (x.id === d.id ? { ...x, fotoPath: foto_path } : x)) }));
+    }
+  };
+
+  const adicionarDesejo = (d: Omit<Desejo, "id">) => adicionarDesejos([{ ...d, foto: d.foto?.startsWith("data:") ? d.foto : undefined }]);
+
+  const removerDesejo = async (d: Desejo) => {
+    setAcervo((a) => ({ ...a, desejos: a.desejos.filter((x) => x.id !== d.id) }));
+    if (!nuvem) return;
+    const { error } = await supabase.from("desejos").delete().eq("id", d.id);
+    if (error) return falhou("O desejo não foi removido. Tente de novo.");
+    if (d.fotoPath) await supabase.storage.from("fotos").remove([d.fotoPath]);
+  };
+
+  /** "Já comprei": a peça sai da lista de desejos e entra no closet, com a mesma foto. */
+  const moverParaCloset = async (d: Desejo): Promise<boolean> => {
+    const { loja: _l, preco: _p, url: _u, ...dados } = d;
+    const peca: Peca = { ...dados, id: novoId(), status: "no guarda-roupa" };
+    if (!nuvem) {
+      setAcervo((a) => ({ ...a, pecas: [peca, ...a.pecas], desejos: a.desejos.filter((x) => x.id !== d.id) }));
+      return true;
+    }
+    // Foto ainda só no aparelho (desejo recém-salvo): envia agora
+    let foto_path = d.fotoPath ?? null;
+    if (!foto_path && d.foto?.startsWith("data:")) {
+      const enviado = await enviarFoto(d.foto, peca.id);
+      if (enviado === false) {
+        setErro("A foto não foi enviada. Tente de novo.");
+        return false;
+      }
+      foto_path = enviado;
+    }
+    const { error } = await supabase
+      .from("pecas")
+      .insert({ id: peca.id, ...paraLinha(peca), status: peca.status, observacoes: peca.observacoes ?? null, foto_path });
+    if (error) {
+      setErro("A peça não foi para o closet. Tente de novo.");
+      return false;
+    }
+    // A foto continua no mesmo lugar do bucket: agora pertence à peça
+    await supabase.from("desejos").delete().eq("id", d.id);
+    setAcervo((a) => ({ ...a, pecas: [{ ...peca, fotoPath: foto_path ?? undefined }, ...a.pecas], desejos: a.desejos.filter((x) => x.id !== d.id) }));
+    return true;
   };
 
   const salvarLook = async (pecas: PecaNoLook[], ocasiao: Ocasiao) => {
@@ -279,7 +341,9 @@ export function useAcervo() {
     removerPeca,
     trocarFoto,
     adicionarDesejo,
+    adicionarDesejos,
     removerDesejo,
+    moverParaCloset,
     salvarLook,
     removerLook,
   };

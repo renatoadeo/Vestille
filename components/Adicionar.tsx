@@ -40,7 +40,7 @@ type Origem = "foto" | "print" | "lista";
 export type ModoAdicionar = "fotos" | "lista" | "basicos";
 type Etapa = "na fila" | "tirando o fundo" | "lendo com IA" | "pronto" | "erro";
 
-interface Rascunho extends NovaPeca {
+export interface Rascunho extends NovaPeca {
   /** Chave local do cartão. */
   chave: string;
   /** Aviso só deste cartão (ex.: cor não informada na lista). */
@@ -73,12 +73,12 @@ const PADRAO: Omit<NovaPeca, "status"> = {
 };
 
 let contador = 0;
-const novaChave = () => `r${Date.now().toString(36)}${(contador++).toString(36)}`;
+export const novaChave = () => `r${Date.now().toString(36)}${(contador++).toString(36)}`;
 
-type Lida = NovaPeca & { caixa?: number[]; principal?: boolean };
+export type Lida = NovaPeca & { caixa?: number[]; principal?: boolean };
 type Resposta = { pecas: Lida[]; tipo?: TipoFoto } | { erro: string; status: number };
 
-async function lerComIA(modo: "peca" | "print" | "lista", conteudo: string, token: string): Promise<Resposta> {
+export async function lerComIA(modo: "peca" | "print" | "lista", conteudo: string, token: string): Promise<Resposta> {
   try {
     const r = await fetch("/api/analisar", {
       method: "POST",
@@ -574,7 +574,22 @@ function EscreverLista({
   );
 }
 
-function CartaoRascunho({ peca, aviso, mudar, tirar }: { peca: Rascunho; aviso?: string; mudar: (c: Partial<Rascunho>) => void; tirar: () => void }) {
+export function CartaoRascunho({
+  peca,
+  aviso,
+  mudar,
+  tirar,
+  semSituacao,
+  children,
+}: {
+  peca: Rascunho;
+  aviso?: string;
+  mudar: (c: Partial<Rascunho>) => void;
+  tirar: () => void;
+  /** Lista de desejos: a peça ainda não é dela, o campo "situação" não faz sentido. */
+  semSituacao?: boolean;
+  children?: React.ReactNode;
+}) {
   const [aberto, setAberto] = useState(false);
   const vista = { ...peca, id: peca.chave } as Peca;
   return (
@@ -644,6 +659,7 @@ function CartaoRascunho({ peca, aviso, mudar, tirar }: { peca: Rascunho; aviso?:
                   ))}
                 </select>
               </label>
+              {!semSituacao && (
               <label className="f">
                 Situação
                 <select value={peca.status} onChange={(e) => mudar({ status: e.target.value as Status })}>
@@ -652,6 +668,7 @@ function CartaoRascunho({ peca, aviso, mudar, tirar }: { peca: Rascunho; aviso?:
                   ))}
                 </select>
               </label>
+              )}
               <fieldset className="f full ocs">
                 <legend>Ocasiões</legend>
                 <div className="chips">
@@ -679,6 +696,7 @@ function CartaoRascunho({ peca, aviso, mudar, tirar }: { peca: Rascunho; aviso?:
             {peca.subcategoria} · {peca.padrao} · {peca.estacao} · {peca.ocasioes.join(", ")}
           </p>
         )}
+        {children}
         {aviso && <p className="note">{aviso}</p>}
         <div className="row">
           <button className="link pequeno" onClick={() => setAberto(!aberto)}>
