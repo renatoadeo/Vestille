@@ -18,7 +18,7 @@ export const FAQ: { pergunta: string; resposta: string }[] = [
   {
     pergunta: "Preciso tirar foto de todas as minhas roupas?",
     resposta:
-      "Não. Você pode fotografar as peças (o fundo é removido no próprio celular), enviar prints de pedidos de lojas on-line, escrever uma lista do que tem para a IA cadastrar, ou marcar peças básicas prontas com ilustração. Dá para trocar a ilustração por uma foto quando quiser.",
+      "Não. Você pode fotografar as peças (o fundo é removido no próprio celular), enviar prints de pedidos de lojas on-line, escrever uma lista do que tem para a leitura automática cadastrar, ou marcar peças básicas prontas com ilustração. Dá para trocar a ilustração por uma foto quando quiser.",
   },
   {
     pergunta: "O Vestille é gratuito?",
@@ -26,9 +26,9 @@ export const FAQ: { pergunta: string; resposta: string }[] = [
       "Sim. Criar a conta e usar o closet, os looks, o planejador da semana, a mala de viagem e o Raio-X do guarda-roupa é grátis. Você entra com e-mail e senha ou com um link enviado por e-mail.",
   },
   {
-    pergunta: "Como a inteligência artificial cadastra as roupas?",
+    pergunta: "Como funciona o cadastro automático das roupas?",
     resposta:
-      "A IA lê a foto ou o print e preenche nome, categoria, cor, padrão, estação e ocasiões de cada peça. Em fotos com várias roupas, cada peça vira um cadastro separado. Você só confere e ajusta o que quiser antes de salvar.",
+      "A leitura automática lê a foto ou o print e preenche nome, categoria, cor, padrão, estação e ocasiões de cada peça. Em fotos com várias roupas, cada peça vira um cadastro separado. Você só confere e ajusta o que quiser antes de salvar.",
   },
   {
     pergunta: "Funciona no celular?",

@@ -63,7 +63,7 @@ const PASSOS = [
   {
     n: "01",
     titulo: "Fotografe o que já é seu",
-    texto: "Fotos, prints de pedidos ou kits inteiros. O fundo sai sozinho e a IA preenche cor, categoria e ocasião. Você só confere.",
+    texto: "Fotos, prints de pedidos ou kits inteiros. O fundo sai sozinho e a leitura automática preenche cor, categoria e ocasião. Você só confere.",
     src: "/images/landing/step-flatlay.jpg",
     legenda: "Flat-lay",
     alt: "Flat-lay de alfaiataria sobre uma mesa de pedra: blazer, calça, camisa, camiseta e sapatos",
@@ -114,10 +114,10 @@ export function Landing({ pecas, entrar, criar }: { pecas: Peca[]; entrar: () =>
       <main>
         <section className="l-hero">
           <div className="l-hero-texto">
-            <p className="l-sobre">Guarda-roupa virtual com IA</p>
-            <h1>Monte e organize seus looks com IA, usando o que você já tem.</h1>
+            <p className="l-sobre">Guarda-roupa virtual com curadoria inteligente</p>
+            <h1>Monte e organize seus looks com curadoria inteligente, usando o que você já tem.</h1>
             <p className="l-sub">
-              Fotografe suas peças, deixe a inteligência artificial catalogar o seu guarda-roupa e receba combinações de roupas pensadas para o seu
+              Fotografe suas peças, deixe a curadoria inteligente catalogar o seu guarda-roupa e receba combinações de roupas pensadas para o seu
               dia, o seu clima e a sua agenda.
             </p>
             <div className="l-acoes">

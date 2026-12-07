@@ -42,7 +42,7 @@ export const GUIAS: Guia[] = [
         titulo: "2. Fotografe com fundo neutro e luz natural",
         paragrafos: [
           "Uma parede clara, a cama ou o chão funcionam bem. Estique a peça, fotografe de cima e evite sombras fortes. No Vestille o fundo é removido no próprio celular, então a foto não precisa ser perfeita.",
-          "Se a roupa foi comprada on-line, um print do pedido resolve: a IA lê o print e cadastra cada item comprado.",
+          "Se a roupa foi comprada on-line, um print do pedido resolve: a leitura automática lê o print e cadastra cada item comprado.",
         ],
         lista: [
           "Camisetas e camisas: esticadas, com a gola visível.",
@@ -54,7 +54,7 @@ export const GUIAS: Guia[] = [
         titulo: "3. Organize por categoria, cor e ocasião",
         paragrafos: [
           "Categoria diz onde a peça entra no look: em cima, embaixo, por cima (blazer, jaqueta) ou nos pés. Cor ajuda a enxergar a paleta do armário. Ocasião separa trabalho, dia a dia, noite e eventos.",
-          "Com essas três informações, qualquer combinação fica fácil de achar. A IA do Vestille preenche tudo sozinha e você só confere.",
+          "Com essas três informações, qualquer combinação fica fácil de achar. A leitura automática do Vestille preenche tudo sozinha e você só confere.",
         ],
       },
       {
