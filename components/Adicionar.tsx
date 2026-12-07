@@ -38,7 +38,7 @@ import { Thumb } from "./Thumb";
 type Origem = "foto" | "print" | "lista";
 /** Abas da tela: fotos e prints, lista escrita ou peças básicas. */
 export type ModoAdicionar = "fotos" | "lista" | "basicos";
-type Etapa = "na fila" | "tirando o fundo" | "lendo com IA" | "pronto" | "erro";
+type Etapa = "na fila" | "tirando o fundo" | "em leitura" | "pronto" | "erro";
 
 export interface Rascunho extends NovaPeca {
   /** Chave local do cartão. */
@@ -86,10 +86,10 @@ export async function lerComIA(modo: "peca" | "print" | "lista", conteudo: strin
       body: JSON.stringify(modo === "lista" ? { modo, texto: conteudo } : { modo, imagem: conteudo }),
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) return { erro: j.erro ?? "A IA não respondeu.", status: r.status };
+    if (!r.ok) return { erro: j.erro ?? "A leitura automática não respondeu.", status: r.status };
     return { pecas: j.pecas ?? [], tipo: j.tipo };
   } catch {
-    return { erro: "Sem conexão com a IA agora.", status: 0 };
+    return { erro: "Sem conexão com a leitura automática agora.", status: 0 };
   }
 }
 
@@ -231,7 +231,7 @@ export function Adicionar({
   async function processarFoto(item: Item, img: HTMLImageElement) {
     const original = reduzir(img, 800);
     const base: Rascunho = { ...PADRAO, status: "no guarda-roupa", chave: novaChave(), foto: original, fotos: { original } };
-    atualizar(item.id, { pecas: [base], etapa: token && !iaDesligada.current ? "lendo com IA" : "tirando o fundo" });
+    atualizar(item.id, { pecas: [base], etapa: token && !iaDesligada.current ? "em leitura" : "tirando o fundo" });
 
     // 1) A IA primeiro: ela diz quantas peças há e onde cada uma está
     const lida = await tentarIA(item, "peca", reduzir(img, 1024));
@@ -259,7 +259,7 @@ export function Adicionar({
     const avisos = [
       plano.aviso,
       feitas.find((f) => f.aviso)?.aviso,
-      "erro" in lida ? lida.erro : !lidas.length ? "A IA não reconheceu uma peça nesta foto. Preencha os campos." : undefined,
+      "erro" in lida ? lida.erro : !lidas.length ? "Nenhuma peça reconhecida nesta foto. Preencha os campos." : undefined,
     ];
     atualizar(item.id, { etapa: "pronto", pecas: feitas.map((f) => f.peca), aviso: avisos.filter(Boolean).join(" ") || undefined });
   }
@@ -282,7 +282,7 @@ export function Adicionar({
   async function lerLista() {
     const t = texto.trim();
     if (!t) return;
-    const item: Item = { id: novaChave(), origem: "lista", nome: t.length > 60 ? `${t.slice(0, 57)}…` : t, etapa: "lendo com IA", pecas: [] };
+    const item: Item = { id: novaChave(), origem: "lista", nome: t.length > 60 ? `${t.slice(0, 57)}…` : t, etapa: "em leitura", pecas: [] };
     setFila((f) => [...f, item]);
     setTexto("");
     const local = lerListaLocal(t);
@@ -312,9 +312,9 @@ export function Adicionar({
   }
 
   async function tentarIA(item: Item, modo: "peca" | "print", imagem: string): Promise<Resposta> {
-    if (!token) return { erro: modo === "print" ? "Entre na sua conta para a IA ler prints." : "", status: 401 };
-    if (iaDesligada.current) return { erro: "A leitura por IA ainda não está ativa. Preencha os campos.", status: 503 };
-    atualizar(item.id, { etapa: "lendo com IA" });
+    if (!token) return { erro: modo === "print" ? "Entre na sua conta para ler prints automaticamente." : "", status: 401 };
+    if (iaDesligada.current) return { erro: "A leitura automática ainda não está ativa. Preencha os campos.", status: 503 };
+    atualizar(item.id, { etapa: "em leitura" });
     const r = await lerComIA(modo, imagem, token);
     if ("erro" in r && r.status === 503) iaDesligada.current = true;
     return r;
@@ -348,7 +348,7 @@ export function Adicionar({
         </a>
       </nav>
 
-      {modo === "lista" && <EscreverLista texto={texto} setTexto={setTexto} ler={lerLista} logado={!!token} entrar={entrar} ocupado={fila.some((i) => i.origem === "lista" && i.etapa === "lendo com IA")} />}
+      {modo === "lista" && <EscreverLista texto={texto} setTexto={setTexto} ler={lerLista} logado={!!token} entrar={entrar} ocupado={fila.some((i) => i.origem === "lista" && i.etapa === "em leitura")} />}
 
       {modo === "basicos" && (
         <>
@@ -360,13 +360,13 @@ export function Adicionar({
       {modo === "fotos" && (
       <>
       <p className="lead">
-        Escolha várias fotos ou prints de uma vez. O fundo sai sozinho e a IA preenche os dados; você só confere.
+        Escolha várias fotos ou prints de uma vez. O fundo sai sozinho e a leitura automática preenche os dados; você só confere.
         <span className="so-desktop"> Também dá para arrastar os arquivos para esta tela ou colar um print com Ctrl+V.</span>
       </p>
 
       {!token && (
         <p className="faixa">
-          A IA preenche os campos só para quem tem conta.{" "}
+          A leitura automática preenche os campos só para quem tem conta.{" "}
           <button className="link" onClick={entrar}>
             Entre
           </button>{" "}
@@ -526,7 +526,7 @@ function EscreverLista({
   return (
     <div className="lista">
       <p className="lead">
-        Escreva o que você tem no armário, do seu jeito. A IA separa cada peça com tipo, cor e ocasião, e cria uma ilustração de cada uma para você revisar e salvar.
+        Escreva o que você tem no armário, do seu jeito. A leitura automática separa cada peça com tipo, cor e ocasião, e cria uma ilustração de cada uma para você revisar e salvar.
       </p>
       {!logado && (
         <p className="faixa">
@@ -534,7 +534,7 @@ function EscreverLista({
           <button className="link" onClick={entrar}>
             Entre
           </button>{" "}
-          para a IA interpretar frases mais soltas.
+          para a leitura automática interpretar frases mais soltas.
         </p>
       )}
       <label className="lista-campo">

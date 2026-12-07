@@ -346,11 +346,11 @@ function GuardaRoupa({ pecas, abrir, importar }: { pecas: Peca[]; abrir: (p: Pec
         <div className="comecar">
           <a className="comecar-op" href="#lista">
             <b>Escrever lista</b>
-            <span>“1 blazer preto, 2 camisas brancas…” A IA separa cada peça.</span>
+            <span>“1 blazer preto, 2 camisas brancas…” A leitura automática separa cada peça.</span>
           </a>
           <a className="comecar-op" href="#adicionar">
             <b>Enviar fotos ou prints</b>
-            <span>O fundo sai sozinho e a IA preenche os dados.</span>
+            <span>O fundo sai sozinho e a leitura automática preenche os dados.</span>
           </a>
         </div>
         <h2 className="sec">Começar com peças básicas</h2>

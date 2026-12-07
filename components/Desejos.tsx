@@ -127,7 +127,7 @@ export function Desejos({
 
   async function lerPrint(item: Item, arquivo: File) {
     if (!token) {
-      atualizar(item.id, { etapa: "erro", aviso: "Entre na sua conta para a IA ler prints. Sem conta, use o link ou a descrição." });
+      atualizar(item.id, { etapa: "erro", aviso: "Entre na sua conta para ler prints automaticamente. Sem conta, use o link ou a descrição." });
       return;
     }
     let img: HTMLImageElement;
@@ -215,7 +215,7 @@ export function Desejos({
       } catch {}
     }
     const base = r.peca ?? pecaDoTitulo(r.titulo);
-    const aviso = [!r.roupa && "A IA acha que isto não é roupa nem sapato.", r.aviso].filter(Boolean).join(" ") || undefined;
+    const aviso = [!r.roupa && "A leitura indica que isto não é roupa nem sapato.", r.aviso].filter(Boolean).join(" ") || undefined;
     atualizar(item.id, { etapa: "pronto", pecas: [{ ...base, ...fotos, chave: novaChave(), loja: r.loja, preco: r.preco, url: r.url, aviso }] });
   }
 
@@ -335,7 +335,7 @@ export function Desejos({
           <p className="note centro so-desktop">Ou cole o print aqui com Ctrl+V, ou arraste a imagem para esta tela.</p>
           {!token && (
             <p className="faixa">
-              A IA lê prints só para quem tem conta.{" "}
+              A leitura de prints é só para quem tem conta.{" "}
               <button className="link" onClick={entrar}>
                 Entre
               </button>{" "}
@@ -562,7 +562,7 @@ function Provador({
           mover={() => mover(d)}
         />
       ))}
-      {!!total && <p className="note">Os looks são montados pelo motor de regras do Vestille com as peças do seu closet. O parecer escrito é da IA.</p>}
+      {!!total && <p className="note">Os looks são montados pelo motor de regras do Vestille com as peças do seu closet. O parecer escrito é a nota de curadoria.</p>}
     </section>
   );
 }
@@ -632,7 +632,7 @@ function CartaoDesejo({
           {texto}
           {pensando && !parecer && (
             <span className="ai-inline">
-              <span className="dot" /> a IA está avaliando
+              <span className="dot" /> preparando a análise de estilo
             </span>
           )}
         </p>
