@@ -175,7 +175,7 @@ function limparTitulo(t: string): string {
 }
 
 /** Páginas de bloqueio ("Access denied", captcha, login) não contam como produto. */
-const bloqueio = (t: string) => !t || /access denied|captcha|robot|verify|just a moment|attention required|login|entrar|página não encontrada|404/i.test(t);
+const bloqueio = (t: string) => !t || /access denied|captcha|robot|verif|account|just a moment|attention required|login|entrar|página não encontrada|404/i.test(t);
 
 /** Página genérica da loja (a home ou a tela de "confirme que é você"), que as lojas mandam para servidores
     em vez da página do produto: o título é só o nome da loja ou o slogan, ou não tem nada a ver com o link. */
@@ -326,7 +326,8 @@ export async function POST(req: Request) {
     }
   }
   if (!lido.titulo) {
-    lido.titulo = tituloDoEndereco(final) || tituloDoEndereco(url);
+    // O link que a pessoa colou vem primeiro: o redirecionamento pode ser para a tela de verificação da loja
+    lido.titulo = [tituloDoEndereco(url), tituloDoEndereco(final)].find((t) => t && !bloqueio(t)) ?? "";
     fonte = "endereco";
   }
   if (!lido.titulo) return Response.json({ erro: "A loja não deixou ler este link. Mande um print ou descreva a peça.", loja }, { status: 422 });
