@@ -656,7 +656,7 @@ html[data-app] .landing{visibility:hidden}
 .link-campo .btn{justify-self:start}
 .link-campo .note{margin:0}
 .desejo-entrada.lista textarea{min-height:92px}
-.desejo-loja{margin-top:10px}
+.desejo-loja{margin-top:14px}
 .provador .sec{margin-top:44px}
 .desejo{border-top:1px solid var(--line);padding:22px 0 26px}
 .desejo:last-of-type{border-bottom:1px solid var(--line)}

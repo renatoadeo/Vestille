@@ -177,6 +177,27 @@ function limparTitulo(t: string): string {
 /** Páginas de bloqueio ("Access denied", captcha, login) não contam como produto. */
 const bloqueio = (t: string) => !t || /access denied|captcha|robot|verify|just a moment|attention required|login|entrar|página não encontrada|404/i.test(t);
 
+/** Página genérica da loja (a home ou a tela de "confirme que é você"), que as lojas mandam para servidores
+    em vez da página do produto: o título é só o nome da loja ou o slogan, ou não tem nada a ver com o link. */
+const GENERICO =
+  /^(mercado ?li(vre|bre)|shopee|shein)( brasil)?(\.com)?(\.br)?$|ofertas incr[ií]veis|melhores pre[çc]os|is mainly design|compre online|fashion clothing|frete gr[áa]tis|tudo o que voc[êe] precisa/i;
+const palavras = (s: string) =>
+  new Set(
+    s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 4),
+  );
+function generico(titulo: string, ...links: string[]): boolean {
+  if (!titulo || GENERICO.test(titulo)) return true;
+  const doLink = palavras(links.map(tituloDoEndereco).join(" "));
+  if (doLink.size < 2) return false; // link curto, sem nome: não dá para comparar
+  const doTitulo = palavras(titulo);
+  return ![...doLink].some((w) => doTitulo.has(w));
+}
+
 /** Mercado Livre: API pública de itens, quando a página não responde. */
 async function mercadoLivreApi(url: string): Promise<Lido | null> {
   const id = /MLB-?(\d{6,})/i.exec(url)?.[1];
@@ -287,18 +308,19 @@ export async function POST(req: Request) {
     final = r.final;
     if (!r.resposta.ok) continue;
     const pagina = lerPagina(await lerTexto(r.resposta, MAX_HTML), r.final);
-    if (!bloqueio(pagina.titulo) && (pagina.imagem || i === ROBOS_DE_PREVIA.length)) {
+    const valida = !bloqueio(pagina.titulo) && !generico(pagina.titulo, url, r.final);
+    if (valida && (pagina.imagem || i === ROBOS_DE_PREVIA.length)) {
       lido = pagina;
       fonte = i ? "previa" : "pagina";
       break;
     }
-    if (!lido.titulo && !bloqueio(pagina.titulo)) lido = pagina; // guarda o que deu, tenta achar a foto no próximo
+    if (!lido.titulo && valida) lido = pagina; // guarda o que deu, tenta achar a foto no próximo
   }
 
   const loja: Loja = lojaDoLink(final) === "Outra loja" ? lojaDoLink(url) : lojaDoLink(final);
   if ((!lido.titulo || !lido.imagem) && loja === "Mercado Livre") {
     const api = await mercadoLivreApi(final).then((x) => x ?? mercadoLivreApi(url));
-    if (api) {
+    if (api && !generico(api.titulo, url, final)) {
       lido = { titulo: lido.titulo || api.titulo, imagem: lido.imagem || api.imagem, preco: lido.preco || api.preco };
       fonte = "api";
     }
@@ -323,7 +345,7 @@ export async function POST(req: Request) {
     roupa,
     aviso:
       fonte === "endereco"
-        ? "A loja bloqueou a leitura da página: o nome veio do próprio link e a foto ficou de fora. Confira os dados."
+        ? "A loja não abriu a página do produto para o Vestille: o nome veio do próprio link e a foto ficou de fora. Para ter a foto, mande um print do produto."
         : !imagem
           ? "Não consegui baixar a foto do produto; usei uma ilustração."
           : undefined,

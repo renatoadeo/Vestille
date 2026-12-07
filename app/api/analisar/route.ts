@@ -231,7 +231,7 @@ const ESQUEMA_CARRINHO = {
   type: "OBJECT",
   required: ["pecas"],
   properties: {
-    loja: { type: "STRING", enum: LOJAS, description: "Loja do print, se der para reconhecer pelo visual ou pelo nome." },
+    loja: { type: "STRING", enum: LOJAS, description: "Loja do print só se o nome ou o logotipo aparecer; senão 'Outra loja'." },
     pecas: {
       type: "ARRAY",
       items: {
@@ -258,6 +258,7 @@ Regras:
 - "caixa" é a área da miniatura do produto (só a foto, sem o nome, o preço ou os botões). Seja preciso: ela vai ser recortada.
 - "nome": curto, em português, com tipo e cor (não copie o título enorme da loja).
 - "preco": o preço que aparece junto do item, no formato "R$ 59,90".
+- "loja": só diga Shopee, Shein ou Mercado Livre se o nome ou o logotipo da loja aparecer no print; na dúvida, "Outra loja".
 - Use só as categorias, cores, padrões, estações e ocasiões permitidas no esquema; escolha a cor mais próxima da cor principal.
 - Subcategorias de referência:
 ${SUBCATEGORIAS_TEXTO()}
