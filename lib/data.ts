@@ -2,9 +2,9 @@
    que o motor de regras usa para montar e vetar looks. */
 
 /** Lugar da peça no palco do look. Vestido ocupa o lugar da parte de cima e dispensa a de baixo. */
-export type Slot = "top" | "dress" | "bot" | "bl" | "shoe";
+export type Slot = "top" | "dress" | "bot" | "bl" | "shoe" | "bag";
 
-export type Categoria = "parte de cima" | "vestido" | "parte de baixo" | "blazer" | "sapato";
+export type Categoria = "parte de cima" | "vestido" | "parte de baixo" | "blazer" | "sapato" | "bolsa";
 export type Padrao = "liso" | "listrado" | "xadrez" | "poá" | "estampado";
 export type Estacao = "todas" | "calor" | "meia-estação" | "frio";
 export type Status = "no guarda-roupa" | "a caminho";
@@ -75,7 +75,7 @@ export interface RegraUsuaria {
 
 /* ---------- Vocabulário ---------- */
 
-export const CATEGORIAS: Categoria[] = ["parte de cima", "vestido", "parte de baixo", "blazer", "sapato"];
+export const CATEGORIAS: Categoria[] = ["parte de cima", "vestido", "parte de baixo", "blazer", "sapato", "bolsa"];
 
 export const SLOT_DA_CATEGORIA: Record<Categoria, Slot> = {
   "parte de cima": "top",
@@ -83,6 +83,7 @@ export const SLOT_DA_CATEGORIA: Record<Categoria, Slot> = {
   "parte de baixo": "bot",
   blazer: "bl",
   sapato: "shoe",
+  bolsa: "bag",
 };
 
 export const ROTULO_CATEGORIA: Record<Categoria, string> = {
@@ -91,6 +92,7 @@ export const ROTULO_CATEGORIA: Record<Categoria, string> = {
   "parte de baixo": "Parte de baixo",
   blazer: "Blazer",
   sapato: "Sapato",
+  bolsa: "Bolsa",
 };
 
 /** Sugestões para o campo subcategoria (a pessoa pode digitar outra). */
@@ -99,8 +101,33 @@ export const SUBCATEGORIAS: Record<Categoria, string[]> = {
   vestido: ["vestido", "vestido midi", "vestido longo", "macacão"],
   "parte de baixo": ["calça", "calça alfaiataria", "calça jeans", "pantalona", "legging", "saia", "saia lápis", "bermuda"],
   blazer: ["blazer", "jaqueta", "jaqueta jeans", "casaco", "colete"],
-  sapato: ["scarpin", "slingback", "mocassim", "sapatilha", "mule", "sandália", "rasteira", "bota", "coturno", "tênis"],
+  sapato: ["scarpin", "slingback", "mocassim", "sapatilha", "mule", "sandália", "rasteira", "bota", "bota de cano longo", "bota de cano curto", "coturno", "tênis"],
+  bolsa: ["bolsa", "bolsa tote", "bolsa transversal", "clutch", "mochila"],
 };
+
+/* ---------- Nome da peça ---------- */
+
+const NOME_GENERICO = /^(nova pe[cç]a|pe[cç]a|pe[cç]a desejada|sem nome|sem t[ií]tulo|untitled)$/i;
+/** Palavras que terminam em "a" mas são masculinas, e o contrário. */
+const MASCULINAS = new Set(["cardigã", "cardiga", "sutiã"]);
+const FEMININAS = new Set(["mule", "polo", "clutch", "bolsa"]);
+const COR_FEMININA: Record<string, string> = { branco: "branca", preto: "preta", vermelho: "vermelha", dourado: "dourada", prateado: "prateada" };
+
+/** Nome descritivo a partir de tipo + cor, ex.: "Camisa social branca". */
+export function nomeAutomatico(p: Pick<Peca, "categoria" | "subcategoria" | "cor">): string {
+  const base = (p.subcategoria || ROTULO_CATEGORIA[p.categoria] || "Peça").trim().toLowerCase();
+  const ultima = base.split(/\s+/).pop() ?? base;
+  const fem = FEMININAS.has(ultima) || (!MASCULINAS.has(ultima) && /a$/.test(ultima));
+  const cor = fem ? (COR_FEMININA[p.cor] ?? p.cor) : p.cor;
+  const nome = `${base} ${cor}`.replace(/\s+/g, " ").trim();
+  return nome.charAt(0).toUpperCase() + nome.slice(1);
+}
+
+/** O nome salvo, ou um nome automático quando ele está vazio ou é o rótulo genérico "Nova peça". */
+export function nomeDaPeca(p: Pick<Peca, "nome" | "categoria" | "subcategoria" | "cor">): string {
+  const n = (p.nome ?? "").trim();
+  return n && !NOME_GENERICO.test(n) ? n : nomeAutomatico(p);
+}
 
 export const PADROES: Padrao[] = ["liso", "listrado", "xadrez", "poá", "estampado"];
 export const ESTACOES: Estacao[] = ["todas", "calor", "meia-estação", "frio"];
@@ -189,6 +216,8 @@ export const PECAS_EXEMPLO: Peca[] = [
   ex("ex-12", "Mocassim marrom", "sapato", "mocassim", "marrom", ["Trabalho", "Dia a dia", "Uniforme", "Passeio"]),
   ex("ex-13", "Scarpin preto", "sapato", "scarpin", "preto", ["Trabalho", "Reunião executiva", "Igreja", "Evento"]),
   ex("ex-14", "Sandália nude", "sapato", "sandália", "nude", ["Evento", "Igreja", "Passeio"], { estacao: "calor" }),
+  ex("ex-16", "Bolsa tote preta", "bolsa", "bolsa tote", "preto", ["Trabalho", "Reunião executiva", "Dia a dia", "Evento"]),
+  ex("ex-17", "Bolsa transversal caramelo", "bolsa", "bolsa transversal", "caramelo", ["Dia a dia", "Passeio", "Trabalho"]),
 ];
 
 export const DESEJOS_EXEMPLO: Desejo[] = [

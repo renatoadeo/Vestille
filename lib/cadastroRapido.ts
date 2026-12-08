@@ -41,6 +41,7 @@ const OCASIOES_DO_DESENHO: Record<Desenho, Ocasiao[]> = {
   bota: ["Dia a dia", "Trabalho", "Passeio"],
   sandalia: ["Passeio", "Evento", "Igreja"],
   sapatilha: ["Dia a dia", "Trabalho", "Igreja"],
+  bolsa: ["Dia a dia", "Trabalho", "Passeio", "Evento"],
 };
 
 const ESTACAO_DO_DESENHO: Partial<Record<Desenho, Estacao>> = {

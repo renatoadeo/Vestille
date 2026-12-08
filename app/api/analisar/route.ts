@@ -90,20 +90,20 @@ ${CATEGORIAS.map((c) => `- ${c}: ${SUBCATEGORIAS[c].join(", ")}`).join("\n")}
 - Jaquetas, casacos e coletes vão em "blazer". Macacão vai em "vestido".
 - Estação: "calor" para tecidos leves e peças curtas, "frio" para lã, tricô e casacos pesados, "meia-estação" para peso intermediário, "todas" quando serve o ano todo.
 - Ocasiões: se a pessoa disse para que usa, respeite; senão marque as ocasiões em que a peça cabe com naturalidade.
-- Ignore bolsas, bijuterias, acessórios, cosméticos e o que não for roupa ou sapato. Não invente peças que não foram ditas.
+- Bolsas entram em "bolsa". Ignore bijuterias, outros acessórios, cosméticos e o que não for roupa, sapato ou bolsa. Não invente peças que não foram ditas.
 - Se o texto não citar nenhuma roupa ou sapato, devolva a lista vazia.`;
 
 function instrucoes(modo: "peca" | "print") {
   const subs = CATEGORIAS.map((c) => `- ${c}: ${SUBCATEGORIAS[c].join(", ")}`).join("\n");
   const foco =
     modo === "print"
-      ? "A imagem é o print de um pedido de loja on-line (Shein, Shopee, Mercado Livre etc.). Liste cada roupa ou sapato comprado, uma entrada por item. Ignore bolsas, acessórios, bijuterias, cosméticos e itens que não sejam roupa ou sapato."
+      ? "A imagem é o print de um pedido de loja on-line (Shein, Shopee, Mercado Livre etc.). Liste cada roupa, sapato ou bolsa comprada, uma entrada por item (bolsa vai em \"bolsa\"). Ignore acessórios, bijuterias, cosméticos e itens que não sejam roupa, sapato ou bolsa."
       : `A imagem é a foto de roupa ou sapato. Primeiro classifique em "tipo_foto":
 - "peça avulsa": uma peça só (no cabide, esticada, no chão, foto de catálogo ou de loja). Um par de sapatos é UMA peça. Devolva exatamente uma entrada.
 - "peças separadas": várias peças claramente separadas, lado a lado, sem se sobrepor (kit, flat-lay, grade de produtos). Devolva uma entrada por peça.
 - "pessoa vestindo": alguém usando a roupa (modelo, selfie, espelho). Liste as peças visíveis, mas marque "principal": true na peça em destaque (em geral a de cima, ou o vestido).
 Nunca repita a mesma peça: cada peça física aparece uma vez só, mesmo que pareça em dois lugares (reflexo, detalhe ampliado, foto repetida na grade).
-Para cada peça, preencha "caixa" com a área da peça inteira, com folga: inclua mangas, alças, gola, barra e salto. Ignore bolsas, bijuterias, acessórios e peças quase todas cortadas pela borda.`;
+Para cada peça, preencha "caixa" com a área da peça inteira, com folga: inclua mangas, alças, gola, barra e salto. Bolsa entra em "bolsa", com alça na caixa. Ignore bijuterias, outros acessórios e peças quase todas cortadas pela borda.`;
   return `Você cataloga peças para um guarda-roupa digital brasileiro. ${foco}
 
 Regras:
@@ -263,7 +263,7 @@ Regras:
 - Subcategorias de referência:
 ${SUBCATEGORIAS_TEXTO()}
 - Jaquetas, casacos e coletes vão em "blazer". Macacão vai em "vestido".
-- Ignore bolsas, bijuterias, acessórios, cosméticos, banners, anúncios e produtos cortados pela borda.
+- Bolsas entram em "bolsa". Ignore bijuterias, outros acessórios, cosméticos, banners, anúncios e produtos cortados pela borda.
 - Se não houver nenhuma roupa ou sapato, devolva a lista vazia.`;
 
 async function lerCarrinho(chave: string, mime: string, dados: string) {

@@ -3,6 +3,7 @@
 import {
   CATEGORIAS,
   CORES,
+  nomeDaPeca,
   SLOT_DA_CATEGORIA,
   type Categoria,
   type Estacao,
@@ -85,6 +86,7 @@ export function normalizarCategoria(texto: string | null | undefined): Categoria
   const t = sem(texto ?? "");
   const exata = CATEGORIAS.find((c) => sem(c) === t);
   if (exata) return exata;
+  if (/bolsa|mochila|clutch|\btote\b|carteira/.test(t)) return "bolsa";
   if (/vestido|macacao/.test(t)) return "vestido";
   if (/blazer|jaqueta|casaco|colete|terceira/.test(t)) return "blazer";
   if (/sapato|calcado|tenis|sandalia|scarpin|bota|mocassim|rasteira|sapatilha|mule|slingback|coturno/.test(t)) return "sapato";
@@ -152,7 +154,7 @@ export function normalizarPeca(raw: Record<string, unknown>): { peca: NovaPeca |
   return {
     avisos,
     peca: {
-      nome: txt("nome") || "Peça",
+      nome: nomeDaPeca({ nome: txt("nome"), categoria, subcategoria: txt("subcategoria") || categoria, cor: cor ?? "preto" }),
       categoria,
       tipo_slot: SLOT_DA_CATEGORIA[categoria],
       subcategoria: txt("subcategoria") || categoria,

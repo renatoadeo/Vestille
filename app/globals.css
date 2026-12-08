@@ -701,3 +701,28 @@ html[data-app] .landing{visibility:hidden}
   .desejo-acoes{grid-column:1}
   .combo-pecas{grid-template-columns:repeat(4,minmax(0,84px));gap:12px}
 }
+
+/* Montar: bolsa no palco e no flat-lay */
+.palco{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.fl-bolsa{left:67%;top:55%;width:24%;z-index:5}
+.flatlay.com-bolsa .fl-sapato{left:42%;top:66%;width:23%}
+.nota-sapato{margin:0 0 12px!important;padding-left:12px;border-left:1px solid var(--accent);font-size:12.5px!important;color:var(--muted)!important}
+
+/* Montar: fileiras com setas e "Ver todas" (só no desktop) */
+.vitrine .sec{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.ver-todas{display:none}
+.tira-wrap{position:relative}
+.tira-seta{display:none}
+@media (min-width:960px){
+  .palco{gap:14px}
+  .ver-todas{display:inline}
+  .tira-wrap .tira{scroll-behavior:smooth}
+  .tira-seta{display:grid;place-items:center;position:absolute;top:40px;z-index:3;width:38px;height:38px;padding:0;font:inherit;font-size:16px;line-height:1;color:var(--ink);background:var(--paper);border:1px solid var(--ink);border-radius:0;cursor:pointer;transition:background .2s,color .2s,opacity .2s}
+  .tira-seta:hover:not(:disabled){background:var(--ink);color:var(--ivory)}
+  .tira-seta:disabled{opacity:.28;cursor:default}
+  .tira-seta.esq{left:-44px}
+  .tira-seta.dir{right:-44px}
+  .tira-wrap.aberta .tira-seta{display:none}
+  .tira.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:26px 20px;overflow:visible}
+  .tira.grade .mini{width:auto}
+}

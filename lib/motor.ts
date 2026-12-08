@@ -11,6 +11,8 @@ export interface Palco {
   bot?: Peca | null;
   bl?: Peca | null;
   shoe?: Peca | null;
+  /** Acessório: entra no palco por escolha da pessoa e não muda as regras de combinação. */
+  bag?: Peca | null;
 }
 
 export type LugarDoPalco = keyof Palco;
@@ -18,7 +20,7 @@ export type LugarDoPalco = keyof Palco;
 export const lugarDaPeca = (p: Pick<Peca, "tipo_slot">): LugarDoPalco => (p.tipo_slot === "dress" ? "top" : (p.tipo_slot as Exclude<Slot, "dress">));
 
 const roupas = (l: Palco) => [l.top, l.bot, l.bl].filter(Boolean) as Peca[];
-const todas = (l: Palco) => [l.top, l.bot, l.bl, l.shoe].filter(Boolean) as Peca[];
+const todas = (l: Palco) => [l.top, l.bot, l.bl, l.shoe, l.bag].filter(Boolean) as Peca[];
 const eVestido = (p?: Peca | null) => p?.tipo_slot === "dress";
 export const completo = (l: Palco) => !!l.top && (eVestido(l.top) || !!l.bot);
 
@@ -40,7 +42,10 @@ export const eAlfaiataria = (p?: Peca | null) =>
   !!p && (eVestido(p) || /alfaiataria|social|pregas|pantalona|saia lapis/.test(sub(p)) || (p.tipo_slot === "bot" && /^calca$/.test(sem(p.subcategoria))));
 export const sapatoFechado = (p?: Peca | null) => /scarpin|slingback|mocassim|sapatilha|bota|coturno|oxford|loafer|tenis/.test(sub(p));
 export const sapatoCasual = (p?: Peca | null) => /tenis|rasteira|chinelo|papete/.test(sub(p));
-export const sapatoSocial = (p?: Peca | null) => /scarpin|slingback|mule|sandalia|mocassim/.test(sub(p));
+export const sapatoSocial = (p?: Peca | null) => /scarpin|slingback|mule|sandalia|mocassim/.test(sub(p)) || botaLonga(p);
+/** Bota de cano longo: acima do tornozelo até o joelho. Sem a informação, bota conta como de cano curto. */
+export const botaLonga = (p?: Peca | null) => /bota/.test(sub(p)) && /cano longo|longa|montaria|over|acima do joelho/.test(sub(p));
+export const botaCurta = (p?: Peca | null) => /bota|coturno|botina/.test(sub(p)) && !botaLonga(p);
 
 /** Famílias de cor para as regras de tom sobre tom. */
 const FAMILIA: Record<string, string> = {
@@ -133,11 +138,24 @@ export const REGRAS_UNIVERSAIS: Regra[] = [
 /** Regras que envolvem o sapato (usadas ao validar e ao sugerir sapatos). */
 export const REGRAS_SAPATO: Regra[] = [
   (l) => (l.shoe && eLegging(l.bot) && !sapatoCasual(l.shoe) && !/sapatilha/.test(sub(l.shoe)) ? "Legging pede tênis, rasteira ou sapatilha." : null),
-  (l) => (l.shoe && /saia lapis/.test(sub(l.bot)) && !/scarpin|slingback|mule|sandalia/.test(sub(l.shoe)) ? "Saia lápis pede scarpin, slingback, mule ou sandália." : null),
   (l) => (l.shoe && l.bl && /tenis/.test(sub(l.shoe)) ? "Blazer com tênis de corrida não combina; use um sapato fechado." : null),
   (l) => (l.shoe && roupas(l).some((p) => p.estacao === "frio") && l.shoe.estacao === "calor" ? "Peça de frio com sandália ou rasteira não combina." : null),
   (l) => (l.shoe && l.shoe.estacao === "frio" && roupas(l).some((p) => p.estacao === "calor") ? "Bota com peça de calor não combina." : null),
 ];
+
+/* Sapatos que a pessoa pode escolher, mas que o Vestille não indicaria: a escolha fica livre e vem só uma nota. */
+const OCASIOES_FORMAIS = ["Igreja", "Reunião executiva", "Evento"];
+
+export function notaSapato(l: Palco, ocasioes: Ocasiao[] = []): string | null {
+  const s = l.shoe;
+  if (!s) return null;
+  const adequado = /scarpin|slingback|mule|sandalia/.test(sub(s)) || botaLonga(s);
+  if (/saia lapis/.test(sub(l.bot)) && !adequado)
+    return "Com saia lápis, scarpin, slingback ou bota de cano longo valorizam mais o look. Se quiser, troque o sapato.";
+  const formal = ocasioes.find((o) => OCASIOES_FORMAIS.includes(o));
+  if (formal && botaCurta(s)) return `Para ${formal.toLowerCase()}, scarpin, slingback ou bota de cano longo costumam ficar mais adequados. Se quiser, troque o sapato.`;
+  return null;
+}
 
 export function vetosUniversais(l: Palco): string[] {
   return [...REGRAS_UNIVERSAIS, ...REGRAS_SAPATO].map((r) => r(l)).filter((m): m is string => !!m);
@@ -206,6 +224,7 @@ function pontuarSapato(l: Palco, s: Peca, ocasiao?: Ocasiao): number {
   if (l.bl && sapatoFechado(s) && !sapatoCasual(s)) pts += 3;
   if (formal && sapatoSocial(s)) pts += 1;
   if (l.bl && /scarpin|slingback/.test(sub(s))) pts += 1;
+  if (eSaia(l.bot) && /scarpin|slingback|mule/.test(sub(s))) pts += 1;
   if (formal && sapatoCasual(s)) pts -= 4;
   if (eJeans(l.bot) && /mocassim|sapatilha|bota|coturno/.test(sub(s))) pts += 2;
   if (eUniforme(l.top) && /mocassim|sapatilha/.test(sub(s))) pts += 3;
@@ -223,7 +242,7 @@ export function sugerirSapatos(l: Palco, pecas: Peca[], regras: RegraUsuaria[] =
     .filter((s) => !ocasiao || !s.ocasioes.length || aceita(s, ocasiao))
     .filter((s) => {
       const com = { ...l, shoe: s };
-      return !REGRAS_SAPATO.some((r) => r(com)) && (!ocasiao || !vetoPessoal(com, ocasiao, regras));
+      return !REGRAS_SAPATO.some((r) => r(com)) && !notaSapato(com, ocasiao ? [ocasiao] : []) && (!ocasiao || !vetoPessoal(com, ocasiao, regras));
     })
     .map((s) => ({ s, pts: pontuarSapato(l, s, ocasiao) }))
     .sort((a, b) => b.pts - a.pts || a.s.nome.localeCompare(b.s.nome))
@@ -239,6 +258,8 @@ export interface Veredito {
   motivo: string;
   ocasioes: Ocasiao[];
   sapatos: Peca[];
+  /** Nota consultiva sobre o sapato escolhido (não impede nada). */
+  nota?: string | null;
 }
 
 function dica(l: Palco, oc: Ocasiao[]): string {
@@ -263,7 +284,7 @@ export function avaliar(l: Palco, pecas: Peca[], regras: RegraUsuaria[] = [], oc
   }
   const ocasioes = ocasioesDoLook(l, regras, !!l.shoe);
   const sapatos = sugerirSapatos({ ...l, shoe: null }, pecas, regras, ocasiao ?? ocasioes[0]);
-  return { estado: "ok", motivo: dica(l, ocasioes), ocasioes, sapatos };
+  return { estado: "ok", motivo: dica(l, ocasioes), ocasioes, sapatos, nota: notaSapato(l, ocasioes) };
 }
 
 /* ---------------- Combinações ---------------- */
@@ -294,7 +315,7 @@ export function looksValidos(pecas: Peca[], regras: RegraUsuaria[] = [], filtro?
     let shoe: Peca | undefined;
     if (filtro?.com?.tipo_slot === "shoe") {
       const s = filtro.com;
-      const ok = !REGRAS_SAPATO.some((r) => r({ ...c, shoe: s })) && (!s.ocasioes.length || oc.some((o) => aceita(s, o)));
+      const ok = !REGRAS_SAPATO.some((r) => r({ ...c, shoe: s })) && !notaSapato({ ...c, shoe: s }, oc) && (!s.ocasioes.length || oc.some((o) => aceita(s, o)));
       if (!ok) continue;
       shoe = s;
     } else shoe = sugerirSapatos(c, pecas, regras, alvo, 1)[0];

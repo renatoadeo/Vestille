@@ -1,7 +1,7 @@
 /* Peças comuns às rotas que usam o Google Gemini (plano gratuito do AI Studio, chave GEMINI_API_KEY só no servidor).
    Só roda no servidor. */
 import { createClient } from "@supabase/supabase-js";
-import { CATEGORIAS, CORES, ESTACOES, OCASIOES, PADROES, SUBCATEGORIAS, type NovaPeca } from "./data";
+import { CATEGORIAS, CORES, ESTACOES, nomeDaPeca, OCASIOES, PADROES, SUBCATEGORIAS, type NovaPeca } from "./data";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://lfgmeetlflgfnbqkokia.supabase.co";
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_8DLxhQIA1hWudXSSx6kfVg_GpnlTr5u";
@@ -42,12 +42,15 @@ export function limpar(p: Record<string, unknown>): Lida | null {
   const categoria = CATEGORIAS.find((c) => c === p.categoria);
   if (!categoria) return null;
   const txt = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-  const cor = txt(p.cor).toLowerCase();
+  const corLida = txt(p.cor).toLowerCase();
+  const cor = corLida in CORES ? corLida : "preto";
+  const subcategoria = txt(p.subcategoria).toLowerCase() || SUBCATEGORIAS[categoria][0];
   return {
-    nome: txt(p.nome) || "Nova peça",
+    // Título vazio ou genérico: nome descritivo a partir do tipo e da cor
+    nome: nomeDaPeca({ nome: txt(p.nome), categoria, subcategoria, cor }),
     categoria,
-    subcategoria: txt(p.subcategoria).toLowerCase() || SUBCATEGORIAS[categoria][0],
-    cor: cor in CORES ? cor : "preto",
+    subcategoria,
+    cor,
     padrao: PADROES.find((x) => x === p.padrao) ?? "liso",
     estacao: ESTACOES.find((x) => x === p.estacao) ?? "todas",
     ocasioes: Array.isArray(p.ocasioes) ? OCASIOES.filter((o) => (p.ocasioes as unknown[]).includes(o)) : [],

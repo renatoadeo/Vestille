@@ -129,8 +129,8 @@ export function montarMala(pool: PecaNoLook[], dias: Dia[], regras: RegraUsuaria
   return { looks, pecas: [...naMala.values()] };
 }
 
-/** Peças do look na ordem do palco: cima (ou vestido), baixo, blazer, sapato. */
-export const pecasDoLook = (l: Look) => [l.palco.top, l.palco.bot, l.palco.bl, l.palco.shoe].filter(Boolean) as PecaNoLook[];
+/** Peças do look na ordem do palco: cima (ou vestido), baixo, blazer, sapato e bolsa. */
+export const pecasDoLook = (l: Look) => [l.palco.top, l.palco.bot, l.palco.bl, l.palco.shoe, l.palco.bag].filter(Boolean) as PecaNoLook[];
 
 export function explicarLook(l: Look) {
   const faltam = pecasDoLook(l).filter((p) => p.falta);
