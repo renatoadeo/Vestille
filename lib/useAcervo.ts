@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { DESEJOS_EXEMPLO, PECAS_EXEMPLO, type Desejo, type NovaPeca, type Ocasiao, type Peca, type PecaNoLook, type RegraUsuaria } from "./data";
+import { DESEJOS_EXEMPLO, nomeDaPeca, PECAS_EXEMPLO, type Desejo, type NovaPeca, type Ocasiao, type Peca, type PecaNoLook, type RegraUsuaria } from "./data";
 import { daPecaAntiga } from "./normalizar";
 import { supabase } from "./supabase";
 
@@ -21,7 +21,7 @@ interface Acervo {
 /** Converte dados gravados no modelo antigo (campo "tipo"); peças já no modelo novo passam direto. */
 function atualizar<T extends Peca>(lista: T[]): T[] {
   return lista.flatMap((p) => {
-    if ((p as Partial<Peca>).tipo_slot) return [p];
+    if ((p as Partial<Peca>).tipo_slot) return [{ ...p, nome: nomeDaPeca(p) }];
     const nova = daPecaAntiga(p as unknown as Parameters<typeof daPecaAntiga>[0]);
     return nova ? [nova as unknown as T] : [];
   });
@@ -45,7 +45,7 @@ function paraLinha(p: NovaPeca) {
 function daLinha(x: any): Peca {
   return {
     id: x.id,
-    nome: x.nome,
+    nome: nomeDaPeca({ nome: x.nome, categoria: x.categoria, subcategoria: x.subcategoria ?? "", cor: x.cor }),
     categoria: x.categoria,
     tipo_slot: x.tipo_slot,
     subcategoria: x.subcategoria ?? "",

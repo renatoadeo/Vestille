@@ -31,7 +31,8 @@ export type Desenho =
   | "mocassim"
   | "bota"
   | "sandalia"
-  | "sapatilha";
+  | "sapatilha"
+  | "bolsa";
 
 /** corpo: silhuetas preenchidas; costura: linhas de detalhe; pesponto: costura tracejada (jeans). */
 interface Figura {
@@ -199,6 +200,12 @@ export const FIGURAS: Record<Desenho, Figura> = {
       "M10 72Q10 68 16 68H86Q93 68 92 74Q90 78 84 78H14Q10 77 10 72ZM28 68Q38 46 52 68H47Q38 54 33 68ZM56 68Q66 49 80 68H75Q66 56 61 68ZM16 68Q18 56 30 56V60Q22 60 20 68Z",
     costura: "M12 74H90",
   },
+  bolsa: {
+    vb: "4 6 92 92",
+    corpo: "M32 40Q32 12 50 12Q68 12 68 40H63Q63 18 50 18Q37 18 37 40ZM16 40H84L90 88H10Z",
+    costura: "M17 52H83M12 80H88",
+    botoes: [[50, 52]],
+  },
   sapatilha: {
     vb: "4 34 92 58",
     corpo: "M10 68Q10 58 22 58L48 62Q70 58 88 64Q94 70 88 76H14Q9 74 10 68Z",
@@ -215,6 +222,8 @@ export function desenhoDaPeca(p: Pick<Peca, "tipo_slot" | "subcategoria"> & { no
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
   switch (p.tipo_slot) {
+    case "bag":
+      return "bolsa";
     case "shoe":
       if (tem(s, "tenis")) return "tenis";
       if (tem(s, "bota", "coturno")) return "bota";

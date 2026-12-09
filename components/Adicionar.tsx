@@ -19,6 +19,7 @@ import {
   SLOT_DA_CATEGORIA,
   STATUS,
   SUBCATEGORIAS,
+  nomeDaPeca,
   type Categoria,
   type Estacao,
   type NovaPeca,
@@ -329,7 +330,7 @@ export function Adicionar({
   const pendentes = fila.filter((i) => i.etapa !== "pronto" && i.etapa !== "erro").length;
 
   const salvarTudo = () => {
-    salvar(prontas.map(({ chave: _c, fotos: _f, aviso: _a, ...p }) => ({ ...p, nome: p.nome.trim() || "Peça" })));
+    salvar(prontas.map(({ chave: _c, fotos: _f, aviso: _a, ...p }) => ({ ...p, nome: nomeDaPeca(p) })));
     setFila([]);
   };
 

@@ -12,6 +12,7 @@ import {
   LOJAS,
   lojaDoLink,
   lojaUrl,
+  nomeDaPeca,
   ROTULO_CATEGORIA,
   type Desejo,
   type Loja,
@@ -302,7 +303,7 @@ export function Desejos({
   const prontas = fila.filter((i) => i.etapa === "pronto").flatMap((i) => i.pecas);
   const pendentes = fila.filter((i) => i.etapa === "lendo" || i.etapa === "recortando").length;
   const salvarTudo = () => {
-    salvar(prontas.map(({ chave: _c, fotos: _f, aviso: _a, ...p }) => ({ ...p, nome: p.nome.trim() || "Peça desejada", status: "no guarda-roupa" })));
+    salvar(prontas.map(({ chave: _c, fotos: _f, aviso: _a, ...p }) => ({ ...p, nome: nomeDaPeca(p), status: "no guarda-roupa" })));
     setFila([]);
   };
 

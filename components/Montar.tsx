@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { OCASIOES, type Desejo, type Ocasiao, type Peca, type PecaNoLook, type RegraUsuaria } from "@/lib/data";
 import { CLIMAS, climaDoMes, explicarLook, gerarLooks, pecasDoLook, type Clima } from "@/lib/looks";
 import { avaliar, looksComPeca, lugarDaPeca, pecasVetadas, type Look, type LugarDoPalco, type Palco } from "@/lib/motor";
@@ -12,6 +12,7 @@ const LUGARES: { lugar: LugarDoPalco; rotulo: string }[] = [
   { lugar: "bot", rotulo: "Baixo" },
   { lugar: "bl", rotulo: "Blazer" },
   { lugar: "shoe", rotulo: "Sapato" },
+  { lugar: "bag", rotulo: "Bolsa" },
 ];
 
 const VITRINES: { titulo: string; filtro: (p: Peca) => boolean }[] = [
@@ -19,6 +20,7 @@ const VITRINES: { titulo: string; filtro: (p: Peca) => boolean }[] = [
   { titulo: "Partes de baixo", filtro: (p) => p.tipo_slot === "bot" },
   { titulo: "Blazers", filtro: (p) => p.tipo_slot === "bl" },
   { titulo: "Sapatos", filtro: (p) => p.tipo_slot === "shoe" },
+  { titulo: "Bolsas", filtro: (p) => p.tipo_slot === "bag" },
 ];
 
 const palcoDoLook = (l: Look): Palco => ({ ...l.palco });
@@ -93,12 +95,12 @@ export function Montar({
   // Sapato é obrigatório: se a pessoa ainda não escolheu, o indicado entra no palco como sugestão.
   const sugerido = !palco.shoe && veredito.estado === "ok" ? veredito.sapatos[0] : undefined;
   const sapato = palco.shoe ?? sugerido;
-  const noPalco = [palco.top, palco.bot, palco.bl, sapato].filter(Boolean) as Peca[];
+  const noPalco = [palco.top, palco.bot, palco.bl, sapato, palco.bag].filter(Boolean) as Peca[];
 
   return (
     <>
       <h1>Monte seu look</h1>
-      <p className="lead">Toque nas peças para montar. O sapato indicado aparece junto.</p>
+      <p className="lead">Toque nas peças para montar. O sapato indicado aparece junto; a bolsa é por sua conta.</p>
 
       <div className="estudio">
         <div className="palco" aria-label="Palco do look">
@@ -133,6 +135,7 @@ export function Montar({
           <>
             <b>{veredito.estado === "ok" ? "Combina" : "Evite"}</b>
             <p>{veredito.motivo}</p>
+            {veredito.nota && <p className="nota-sapato">{veredito.nota}</p>}
             {veredito.estado === "ok" && !veredito.ocasioes.length && (
               <p className="note">As peças combinam, mas não têm uma ocasião em comum no seu cadastro.</p>
             )}
@@ -213,28 +216,7 @@ export function Montar({
       {VITRINES.map(({ titulo, filtro }) => {
         const lista = pecas.filter(filtro);
         if (!lista.length) return null;
-        return (
-          <section key={titulo} className="vitrine" aria-label={titulo}>
-            <h2 className="sec">{titulo}</h2>
-            <div className="tira">
-              {lista.map((p) => {
-                const escolhida = palco[lugarDaPeca(p)]?.id === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    className={`mini${vetadas.has(p.id) ? " vetada" : ""}`}
-                    aria-pressed={escolhida}
-                    onClick={() => alternar(p)}
-                    title={vetadas.has(p.id) ? "Não combina com o que está no palco" : undefined}
-                  >
-                    <Thumb peca={p}>{p.status === "a caminho" && <span className="missing">a caminho</span>}</Thumb>
-                    <span>{p.nome}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        );
+        return <Vitrine key={titulo} titulo={titulo} lista={lista} palco={palco} vetadas={vetadas} alternar={alternar} />;
       })}
 
       <Sugestoes pool={pool} regras={regras} ocasiao={ocasiao} setOcasiao={setOcasiao} salvar={salvar} usar={usarLook} avisar={avisar} />
@@ -254,6 +236,74 @@ export function Montar({
         <p className="note">Os looks que você salvar aparecem aqui.</p>
       )}
     </>
+  );
+}
+
+/** Fileira de peças: no desktop tem setas laterais e "Ver todas", que abre a fileira em grade para nada ficar escondido à direita. */
+function Vitrine({
+  titulo,
+  lista,
+  palco,
+  vetadas,
+  alternar,
+}: {
+  titulo: string;
+  lista: Peca[];
+  palco: Palco;
+  vetadas: Set<string>;
+  alternar: (p: Peca) => void;
+}) {
+  const tira = useRef<HTMLDivElement>(null);
+  const [todas, setTodas] = useState(false);
+  const [pode, setPode] = useState({ esq: false, dir: false });
+
+  const medir = () => {
+    const el = tira.current;
+    if (!el) return;
+    setPode({ esq: el.scrollLeft > 2, dir: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+  };
+  useEffect(() => {
+    medir();
+    addEventListener("resize", medir);
+    return () => removeEventListener("resize", medir);
+  }, [lista.length, todas]);
+
+  const andar = (sentido: -1 | 1) => tira.current?.scrollBy({ left: sentido * tira.current.clientWidth * 0.8, behavior: "smooth" });
+
+  return (
+    <section className="vitrine" aria-label={titulo}>
+      <h2 className="sec">
+        <span>{titulo}</span>
+        <button type="button" className="link pequeno ver-todas" aria-pressed={todas} onClick={() => setTodas((v) => !v)}>
+          {todas ? "Ver menos" : "Ver todas"}
+        </button>
+      </h2>
+      <div className={`tira-wrap${todas ? " aberta" : ""}`}>
+        <button type="button" className="tira-seta esq" aria-label={`${titulo}: anteriores`} disabled={!pode.esq} onClick={() => andar(-1)}>
+          ←
+        </button>
+        <div className={`tira${todas ? " grade" : ""}`} ref={tira} onScroll={medir}>
+          {lista.map((p) => {
+            const escolhida = palco[lugarDaPeca(p)]?.id === p.id;
+            return (
+              <button
+                key={p.id}
+                className={`mini${vetadas.has(p.id) ? " vetada" : ""}`}
+                aria-pressed={escolhida}
+                onClick={() => alternar(p)}
+                title={vetadas.has(p.id) ? "Não combina com o que está no palco" : undefined}
+              >
+                <Thumb peca={p}>{p.status === "a caminho" && <span className="missing">a caminho</span>}</Thumb>
+                <span>{p.nome}</span>
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" className="tira-seta dir" aria-label={`${titulo}: próximas`} disabled={!pode.dir} onClick={() => andar(1)}>
+          →
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -372,6 +422,8 @@ function lugarNoFlatlay(p: PecaNoLook, comBlazer: boolean, comBaixo: boolean) {
       return comBlazer ? "fl-baixo" : "fl-baixo solo";
     case "bl":
       return "fl-terceira";
+    case "bag":
+      return "fl-bolsa";
     default:
       return "fl-sapato";
   }
@@ -392,9 +444,10 @@ export function CartaoLook({
 }) {
   const comBlazer = pecas.some((p) => p.tipo_slot === "bl");
   const comBaixo = pecas.some((p) => p.tipo_slot === "bot");
+  const comBolsa = pecas.some((p) => p.tipo_slot === "bag");
   return (
     <article className="look">
-      <div className="flatlay" aria-label={pecas.map((p) => p.nome).join(", ")}>
+      <div className={`flatlay${comBolsa ? " com-bolsa" : ""}`} aria-label={pecas.map((p) => p.nome).join(", ")}>
         {numero && <span className="fl-numero">{String(numero).padStart(2, "0")}</span>}
         {pecas.map((p) => (
           <div key={p.id} className={`fl-peca ${lugarNoFlatlay(p, comBlazer, comBaixo)}`}>
