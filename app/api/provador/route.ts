@@ -39,7 +39,7 @@ Receberá a peça desejada, o closet (lista de peças com id) e as contas do mot
 
 export async function POST(req: Request) {
   const chave = process.env.GEMINI_API_KEY;
-  if (!chave) return Response.json({ erro: "A IA ainda não foi ativada." }, { status: 503 });
+  if (!chave) return Response.json({ erro: "A análise de estilo ainda não foi ativada." }, { status: 503 });
   const negado = await autenticar(req);
   if (negado) return negado;
 
@@ -78,6 +78,6 @@ ${closet.map(linha).join("\n") || "(vazio)"}`;
       similares: (j.similares ?? []).filter((x): x is string => typeof x === "string" && ids.has(x)).slice(0, 4),
     });
   } catch {
-    return Response.json({ erro: "A IA respondeu num formato inesperado." }, { status: 502 });
+    return Response.json({ erro: "A análise de estilo voltou num formato inesperado. Tente de novo." }, { status: 502 });
   }
 }

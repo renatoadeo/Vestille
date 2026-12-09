@@ -10,7 +10,7 @@ const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "sb_pub
     Devolve a resposta de erro, ou null se a pessoa está logada. */
 export async function autenticar(req: Request): Promise<Response | null> {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return Response.json({ erro: "Entre na sua conta para usar a IA." }, { status: 401 });
+  if (!token) return Response.json({ erro: "Entre na sua conta para usar a leitura automática." }, { status: 401 });
   const { data: usuario, error } = await createClient(SUPABASE_URL, SUPABASE_KEY).auth.getUser(token);
   if (error || !usuario.user) return Response.json({ erro: "Sessão expirada. Entre de novo." }, { status: 401 });
   return null;
@@ -88,9 +88,9 @@ export async function chamarGemini(chave: string, pedido: string): Promise<{ dad
     }
   }
   if (dados) return { dados };
-  if (ultimoStatus === 429) return { erro: Response.json({ erro: "Limite gratuito da IA atingido. Tente em um minuto." }, { status: 429 }) };
-  if (ultimoStatus === 504) return { erro: Response.json({ erro: "A IA demorou demais. Tente de novo." }, { status: 504 }) };
-  return { erro: Response.json({ erro: "A IA está indisponível agora." }, { status: 502 }) };
+  if (ultimoStatus === 429) return { erro: Response.json({ erro: "Limite de leituras atingido por ora. Tente em um minuto." }, { status: 429 }) };
+  if (ultimoStatus === 504) return { erro: Response.json({ erro: "A leitura automática demorou demais. Tente de novo." }, { status: 504 }) };
+  return { erro: Response.json({ erro: "A leitura automática está indisponível agora." }, { status: 502 }) };
 }
 
 /** Texto da primeira resposta do Gemini. */

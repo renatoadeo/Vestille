@@ -120,7 +120,7 @@ ${subs}
 export async function POST(req: Request) {
   const chave = process.env.GEMINI_API_KEY;
   if (!chave) {
-    return Response.json({ erro: "A leitura por IA ainda não foi ativada." }, { status: 503 });
+    return Response.json({ erro: "A leitura automática ainda não foi ativada." }, { status: 503 });
   }
 
   const negado = await autenticar(req);
@@ -156,7 +156,7 @@ export async function POST(req: Request) {
   const r = await chamarGemini(chave, pedido);
   if ("erro" in r) return r.erro;
   const dados = r.dados;
-  if (dados.promptFeedback?.blockReason) return Response.json({ erro: "A IA não conseguiu ler esta imagem." }, { status: 422 });
+  if (dados.promptFeedback?.blockReason) return Response.json({ erro: "A leitura automática não conseguiu ler esta imagem." }, { status: 422 });
 
   const texto = dados.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
   let lidas: Record<string, unknown>[];
@@ -167,7 +167,7 @@ export async function POST(req: Request) {
     tipo = TIPOS_FOTO.find((t) => t === j.tipo_foto);
   } catch {
     console.error("analisar: resposta fora do formato", dados.candidates?.[0]?.finishReason, texto.slice(0, 200));
-    return Response.json({ erro: "A IA respondeu num formato inesperado." }, { status: 502 });
+    return Response.json({ erro: "A leitura automática voltou num formato inesperado. Tente de novo." }, { status: 502 });
   }
 
   const validas = lidas.map(limpar).filter((p): p is Lida => !!p);
@@ -203,7 +203,7 @@ async function lerLista(chave: string, texto: unknown) {
     lidas = (JSON.parse(textoIA) as { pecas?: Record<string, unknown>[] }).pecas ?? [];
   } catch {
     console.error("lista: resposta fora do formato", textoIA.slice(0, 200));
-    return Response.json({ erro: "A IA respondeu num formato inesperado." }, { status: 502 });
+    return Response.json({ erro: "A leitura automática voltou num formato inesperado. Tente de novo." }, { status: 502 });
   }
   const itens = lidas.flatMap((bruta) => {
     const p = limpar(bruta);
@@ -274,14 +274,14 @@ async function lerCarrinho(chave: string, mime: string, dados: string) {
   });
   const r = await chamarGemini(chave, pedido);
   if ("erro" in r) return r.erro;
-  if (r.dados.promptFeedback?.blockReason) return Response.json({ erro: "A IA não conseguiu ler este print." }, { status: 422 });
+  if (r.dados.promptFeedback?.blockReason) return Response.json({ erro: "A leitura automática não conseguiu ler este print." }, { status: 422 });
   const texto = textoDe(r.dados);
   let j: { loja?: string; pecas?: Record<string, unknown>[] };
   try {
     j = JSON.parse(texto);
   } catch {
     console.error("carrinho: resposta fora do formato", texto.slice(0, 200));
-    return Response.json({ erro: "A IA respondeu num formato inesperado." }, { status: 502 });
+    return Response.json({ erro: "A leitura automática voltou num formato inesperado. Tente de novo." }, { status: 502 });
   }
   const loja = normalizarLoja(j.loja);
   const pecas = (j.pecas ?? []).flatMap((bruta) => {
