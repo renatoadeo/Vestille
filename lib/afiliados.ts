@@ -4,7 +4,7 @@
 const ML_WORD = process.env.NEXT_PUBLIC_AFILIADO_ML_WORD || "renatoadeo";
 const ML_TOOL = process.env.NEXT_PUBLIC_AFILIADO_ML_TOOL || "64834638";
 const SHEIN_ID = process.env.NEXT_PUBLIC_AFILIADO_SHEIN_ID || "5035037045";
-const SHOPEE_ID = process.env.NEXT_PUBLIC_AFILIADO_SHOPEE_ID || "";
+const SHOPEE_ID = process.env.NEXT_PUBLIC_AFILIADO_SHOPEE_ID || "18364490713";
 
 const DOMINIOS_ML = ["mercadolivre.com.br", "produto.mercadolivre.com.br"];
 const DOMINIOS_SHEIN = ["shein.com", "br.shein.com", "m.shein.com"];
