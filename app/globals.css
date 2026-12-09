@@ -726,3 +726,4 @@ html[data-app] .landing{visibility:hidden}
   .tira.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:26px 20px;overflow:visible}
   .tira.grade .mini{width:auto}
 }
+.nota-afiliados{margin:40px 0 0;padding-top:14px;border-top:1px solid var(--line, rgba(0,0,0,.12));font-size:11.5px;letter-spacing:.02em}

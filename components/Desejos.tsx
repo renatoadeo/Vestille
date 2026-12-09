@@ -26,6 +26,7 @@ import { prepararRecorte, removerFundo } from "@/lib/recorte";
 import { reduzir } from "@/lib/fotoReal";
 import { expandir, lerItem, lerListaLocal, pecaRapida } from "@/lib/cadastroRapido";
 import { extrairLink, tituloDoEndereco } from "@/lib/link";
+import { gerarLinkAfiliado } from "@/lib/afiliados";
 import { analisarDesejo, resumoDaAnalise, ROTULO_VEREDITO, type Analise, type Veredito } from "@/lib/provador";
 import { pecasDoLook } from "@/lib/looks";
 import { CartaoRascunho, lerComIA, novaChave, type Rascunho } from "./Adicionar";
@@ -458,6 +459,9 @@ export function Desejos({
       )}
 
       <Provador desejos={desejos} pecas={pecas} regras={regras} token={token} remover={remover} mover={mover} />
+      <p className="note nota-afiliados">
+        Curadoria independente: podemos receber comissão por compras realizadas nos links das lojas, sem custo adicional para você.
+      </p>
     </>
   );
 }
@@ -685,9 +689,15 @@ function CartaoDesejo({
         >
           {movendo ? "Movendo…" : "Mover para o closet"}
         </button>
-        <a className="btn ghost" href={d.url || lojaUrl(d.loja, `${d.nome} ${d.cor}`)} target="_blank" rel="noopener noreferrer">
-          {d.url ? "Ver na loja" : "Buscar na loja"}
-        </a>
+        {d.url ? (
+          <a className="btn ghost" href={gerarLinkAfiliado(d.url)} target="_blank" rel="noopener noreferrer sponsored">
+            VER NA LOJA ↗
+          </a>
+        ) : (
+          <a className="btn ghost" href={lojaUrl(d.loja, `${d.nome} ${d.cor}`)} target="_blank" rel="noopener noreferrer">
+            Buscar na loja
+          </a>
+        )}
         <button className="link pequeno" onClick={remover}>
           Remover
         </button>
