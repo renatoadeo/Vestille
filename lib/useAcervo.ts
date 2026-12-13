@@ -234,6 +234,25 @@ export function useAcervo() {
     return nova;
   };
 
+  /** Edita os dados de uma peça (nome, categoria, cor, ocasiões...). A foto não muda. Devolve a peça atualizada, ou null se falhar. */
+  const editarPeca = async (peca: Peca, dados: Partial<NovaPeca>): Promise<Peca | null> => {
+    const { foto: _f, fotoPath: _fp, ...campos } = dados;
+    const mesclada = { ...peca, ...campos };
+    const nova: Peca = { ...mesclada, nome: nomeDaPeca(mesclada), foto: peca.foto, fotoPath: peca.fotoPath };
+    setAcervo((a) => ({ ...a, pecas: a.pecas.map((x) => (x.id === peca.id ? nova : x)) }));
+    if (!nuvem) return nova;
+    const { error } = await supabase
+      .from("pecas")
+      .update({ ...paraLinha(nova), status: nova.status, observacoes: nova.observacoes ?? null })
+      .eq("id", peca.id)
+      .eq("user_id", sessao!.user.id);
+    if (error) {
+      falhou("As alterações não foram salvas. Tente de novo.");
+      return null;
+    }
+    return nova;
+  };
+
   const removerPeca = async (peca: Peca) => {
     setAcervo((a) => ({ ...a, pecas: a.pecas.filter((p) => p.id !== peca.id) }));
     if (!nuvem) return;
@@ -340,6 +359,7 @@ export function useAcervo() {
     adicionarPecas,
     removerPeca,
     trocarFoto,
+    editarPeca,
     adicionarDesejo,
     adicionarDesejos,
     removerDesejo,
