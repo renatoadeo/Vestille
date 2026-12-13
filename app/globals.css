@@ -727,3 +727,7 @@ html[data-app] .landing{visibility:hidden}
   .tira.grade .mini{width:auto}
 }
 .nota-afiliados{margin:40px 0 0;padding-top:14px;border-top:1px solid var(--line, rgba(0,0,0,.12));font-size:11.5px;letter-spacing:.02em}
+
+/* Edição inline da peça (detalhe) */
+.editar-peca{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.editar-peca .form.compacto{margin:4px 0 18px}

@@ -2,9 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  type Categoria,
   type NovaPeca,
+  CATEGORIAS,
+  CORES,
   FILTROS,
+  OCASIOES,
   ROTULO_CATEGORIA,
+  SLOT_DA_CATEGORIA,
+  SUBCATEGORIAS,
   lojaUrl,
   type Loja,
   type Peca,
@@ -295,6 +301,13 @@ export default function VestilleApp() {
               avisar(semFundo ? "Foto real aplicada" : "Foto aplicada (sem recorte de fundo)");
             }
           }}
+          editar={async (dados) => {
+            const nova = await acervo.editarPeca(aberta, dados);
+            if (!nova) return false;
+            setAberta(nova);
+            avisar("Alterações salvas");
+            return true;
+          }}
           remover={() => {
             acervo.removerPeca(aberta);
             setAberta(null);
@@ -396,16 +409,19 @@ function DetalhePeca({
   remover,
   desejar,
   trocarFoto,
+  editar,
 }: {
   peca: Peca;
   fechar: () => void;
   verLooks: () => void;
   remover: () => void;
+  editar: (dados: Partial<NovaPeca>) => Promise<boolean>;
   trocarFoto: (arquivo: File) => Promise<void>;
   desejar: (loja: Loja, preco: string) => void;
 }) {
   const [estadoBusca, setEstadoBusca] = useState<"nada" | "buscando" | "pronto">("nada");
   const [trocando, setTrocando] = useState(false);
+  const [editando, setEditando] = useState(false);
   const campoFoto = useRef<HTMLInputElement>(null);
   const escolherFoto = () => {
     prepararRecorte(); // começa a baixar o removedor de fundo enquanto a pessoa escolhe
@@ -448,6 +464,10 @@ function DetalhePeca({
             </button>
           </div>
         )}
+        {editando ? (
+          <EditarPeca peca={peca} cancelar={() => setEditando(false)} salvar={async (d) => (await editar(d)) && setEditando(false)} />
+        ) : (
+          <>
         <h2>{peca.nome}</h2>
         <p className="lead">
           {peca.subcategoria} · {peca.cor}
@@ -473,6 +493,9 @@ function DetalhePeca({
               Trocar foto
             </button>
           )}
+          <button className="btn ghost" onClick={() => setEditando(true)}>
+            Editar peça
+          </button>
           <button className="btn ghost" onClick={remover}>
             Tirar do guarda-roupa
           </button>
@@ -480,6 +503,8 @@ function DetalhePeca({
             Fechar
           </button>
         </div>
+          </>
+        )}
         {estadoBusca === "buscando" && (
           <div className="ai">
             <span className="dot" />
@@ -513,5 +538,105 @@ function DetalhePeca({
         )}
       </div>
     </div>
+  );
+}
+
+/* ---------------- Edição inline da peça ---------------- */
+function EditarPeca({
+  peca,
+  cancelar,
+  salvar,
+}: {
+  peca: Peca;
+  cancelar: () => void;
+  salvar: (dados: Partial<NovaPeca>) => Promise<unknown>;
+}) {
+  const [nome, setNome] = useState(peca.nome);
+  const [categoria, setCategoria] = useState<Categoria>(peca.categoria);
+  const [subcategoria, setSubcategoria] = useState(peca.subcategoria);
+  const [cor, setCor] = useState(peca.cor);
+  const [ocasioes, setOcasioes] = useState(peca.ocasioes);
+  const [salvando, setSalvando] = useState(false);
+  // Ocasiões do app mais as que a peça já tem (texto livre de cada pessoa)
+  const opcoes = [...OCASIOES, ...peca.ocasioes.filter((o) => !OCASIOES.includes(o))];
+  const cores = CORES[cor] ? Object.keys(CORES) : [cor, ...Object.keys(CORES)];
+  return (
+    <form
+      className="editar-peca"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setSalvando(true);
+        try {
+          await salvar({ nome: nome.trim(), categoria, tipo_slot: SLOT_DA_CATEGORIA[categoria], subcategoria: subcategoria.trim(), cor, ocasioes });
+        } finally {
+          setSalvando(false);
+        }
+      }}
+    >
+      <input type="text" className="rascunho-nome" aria-label="Nome" placeholder="Nome da peça" value={nome} onChange={(e) => setNome(e.target.value)} />
+      <div className="form compacto">
+        <label className="f">
+          Categoria
+          <select
+            value={categoria}
+            onChange={(e) => {
+              const c = e.target.value as Categoria;
+              setCategoria(c);
+              if (!SUBCATEGORIAS[c].includes(subcategoria)) setSubcategoria(SUBCATEGORIAS[c][0]);
+            }}
+          >
+            {CATEGORIAS.map((c) => (
+              <option key={c} value={c}>
+                {ROTULO_CATEGORIA[c]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="f">
+          Tipo de peça
+          <input type="text" list="editar-subs" value={subcategoria} onChange={(e) => setSubcategoria(e.target.value)} />
+          <datalist id="editar-subs">
+            {SUBCATEGORIAS[categoria].map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+        </label>
+        <label className="f">
+          Cor
+          <select value={cor} onChange={(e) => setCor(e.target.value)}>
+            {cores.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+        </label>
+        <fieldset className="f full ocs">
+          <legend>Ocasião</legend>
+          <div className="chips">
+            {opcoes.map((o) => {
+              const marcada = ocasioes.includes(o);
+              return (
+                <button
+                  key={o}
+                  type="button"
+                  className="chip"
+                  aria-pressed={marcada}
+                  onClick={() => setOcasioes(marcada ? ocasioes.filter((x) => x !== o) : [...ocasioes, o])}
+                >
+                  {o}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      </div>
+      <div className="row">
+        <button className="btn" type="submit" disabled={salvando}>
+          {salvando ? "Salvando…" : "Salvar alterações"}
+        </button>
+        <button className="btn ghost" type="button" onClick={cancelar} disabled={salvando}>
+          Cancelar
+        </button>
+      </div>
+    </form>
   );
 }
