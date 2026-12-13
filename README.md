@@ -27,6 +27,14 @@ Na tela Adicionar há três abas: fotos e prints, **Escrever lista** e **Peças 
 
 Peças sem foto aparecem com uma ilustração editorial em SVG (`lib/ilustracao.ts`), na cor e no padrão da peça, sem custo de IA. No detalhe da peça, "Substituir por foto real" tira o fundo no aparelho e troca a ilustração pela foto.
 
+## Clima real
+
+O planejador semanal e o "O que vestir hoje?" usam a previsão da [Open-Meteo](https://open-meteo.com) (gratuita, sem chave), chamada direto do aparelho (`lib/clima.ts`). A cidade fica no perfil (tabela `perfis`, com cópia no aparelho; visitante guarda só no aparelho) e é escolhida pela busca de cidades da própria Open-Meteo. Temperatura e condição viram calor, ameno ou frio para o motor de looks. Sem cidade, ou se a API falhar, volta o palpite pelo mês (`climaDoMes`). A previsão fica 1 hora em cache no aparelho.
+
+## Custo por uso
+
+Cada peça pode ter `preco_pago` e `vezes_usada`. O botão "Usei hoje" (no card da peça, no detalhe, nos looks gerados, nos salvos e no dia de hoje do planejador) soma um uso pela função `registrar_uso` do banco; tocar de novo no mesmo dia desfaz. A aba Closet > Custo por uso (`lib/custoUso.ts`) ordena as peças mais amortizadas e as encalhadas (nunca usadas, ou acima do dobro da média por uso).
+
 ## Próximos passos
 
 - Motor de regras generalizado (regras universais + `user_rules`), validado com os 32 looks do protótipo.

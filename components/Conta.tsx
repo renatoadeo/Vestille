@@ -7,6 +7,8 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { LogoCompleto } from "./Thumb";
 import { Assinatura } from "./RegistrarSW";
+import { EscolherCidade } from "./Clima";
+import type { ClimaReal } from "@/lib/useClima";
 
 export type ModoConta = "entrar" | "criar" | "link" | "esqueci" | "nova-senha";
 const MIN_SENHA = 8;
@@ -25,7 +27,19 @@ function traduzir(msg: string): string {
   return "Não foi possível concluir agora. Tente de novo em alguns minutos.";
 }
 
-export function Conta({ email, modoInicial = "entrar", fechar }: { email?: string; modoInicial?: ModoConta; fechar: () => void }) {
+export function Conta({
+  email,
+  modoInicial = "entrar",
+  clima,
+  fechar,
+}: {
+  email?: string;
+  modoInicial?: ModoConta;
+  /** Cidade do perfil, usada na previsão do tempo do planejador e do "O que vestir hoje?". */
+  clima?: ClimaReal;
+  fechar: () => void;
+}) {
+  const [editandoCidade, setEditandoCidade] = useState(false);
   const [modo, setModo] = useState<ModoConta>(modoInicial);
   const [valor, setValor] = useState("");
   const [senha, setSenha] = useState("");
@@ -91,6 +105,19 @@ export function Conta({ email, modoInicial = "entrar", fechar }: { email?: strin
         <div className="sheet" role="dialog" aria-label="Conta">
           <h2>Minha conta</h2>
           <p className="lead">Conectado como {email}. Seu closet fica salvo na nuvem.</p>
+          {clima &&
+            (editandoCidade ? (
+              <EscolherCidade atual={clima.cidade} salvar={clima.salvarCidade} fechar={() => setEditandoCidade(false)} />
+            ) : (
+              <p className="conta-cidade">
+                <span>
+                  Cidade da previsão do tempo: <b>{clima.cidade ? `${clima.cidade.nome}${clima.cidade.regiao ? `, ${clima.cidade.regiao}` : ""}` : "não informada"}</b>
+                </span>{" "}
+                <button type="button" className="link pequeno" onClick={() => setEditandoCidade(true)}>
+                  {clima.cidade ? "Trocar" : "Informar"}
+                </button>
+              </p>
+            ))}
           <div className="row">
             <button
               className="btn ghost"

@@ -27,6 +27,10 @@ export interface Peca {
   observacoes?: string;
   foto?: string;
   fotoPath?: string;
+  /** Quanto a pessoa pagou pela peça, em reais. Opcional: sem preço, a peça fica fora do custo por uso. */
+  preco_pago?: number | null;
+  /** Quantas vezes a peça foi usada ("Usei hoje"). */
+  vezes_usada?: number;
 }
 
 export type NovaPeca = Omit<Peca, "id">;

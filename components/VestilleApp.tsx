@@ -31,14 +31,19 @@ import { RaioX } from "./RaioX";
 import { Landing } from "./Landing";
 import { Conta, type ModoConta } from "./Conta";
 import { Desejos } from "./Desejos";
+import { CustoUso } from "./CustoUso";
+import { BotaoUseiHoje, type UsarHoje } from "./UseiHoje";
+import { useClima } from "@/lib/useClima";
+import { formatarReais, lerPreco } from "@/lib/custoUso";
 
 type Aba = "guarda-roupa" | "looks" | "adicionar" | "desejos";
 const ABAS: Aba[] = ["guarda-roupa", "looks", "adicionar", "desejos"];
 /** Dentro de Looks: montar, planejar a semana ou fazer a mala. */
-type Vista = "montar" | "semana" | "mala" | "pecas" | "raio-x";
+type Vista = "montar" | "semana" | "mala" | "pecas" | "raio-x" | "custo-uso";
 
 export default function VestilleApp() {
   const acervo = useAcervo();
+  const clima = useClima(acervo.sessao?.user.id ?? null);
   const [aba, setAba] = useState<Aba>("guarda-roupa");
   const [vista, setVista] = useState<Vista>("montar");
   const [modoAdicionar, setModoAdicionar] = useState<ModoAdicionar>("fotos");
@@ -77,9 +82,9 @@ export default function VestilleApp() {
       } else if (h === "lista" || h === "basicos") {
         setAba("adicionar");
         setModoAdicionar(h);
-      } else if (h === "raio-x") {
+      } else if (h === "raio-x" || h === "custo-uso") {
         setAba("guarda-roupa");
-        setVista("raio-x");
+        setVista(h);
       } else {
         const a = ABAS.includes(h as Aba) ? (h as Aba) : "guarda-roupa";
         setAba(a);
@@ -107,6 +112,8 @@ export default function VestilleApp() {
   }, [acervo.erro, acervo, avisar]);
 
   const logado = !!acervo.sessao;
+  /** A peça aberta com os dados mais recentes (o contador de usos muda com o "Usei hoje"). */
+  const abertaAtual = aberta ? (acervo.pecas.find((p) => p.id === aberta.id) ?? aberta) : null;
 
   // O script do <head> esconde a página inicial de quem tem sessão salva ou abriu uma seção;
   // depois que a sessão foi conferida, a decisão passa a ser só daqui.
@@ -157,18 +164,24 @@ export default function VestilleApp() {
             <>
               {aba === "guarda-roupa" && (
                 <nav className="subabas" aria-label="Closet">
-                  <a href="#guarda-roupa" aria-current={vista !== "raio-x" ? "page" : undefined}>
+                  <a href="#guarda-roupa" aria-current={vista !== "raio-x" && vista !== "custo-uso" ? "page" : undefined}>
                     Peças
                   </a>
                   <a href="#raio-x" aria-current={vista === "raio-x" ? "page" : undefined}>
                     Raio-X
                   </a>
+                  <a href="#custo-uso" aria-current={vista === "custo-uso" ? "page" : undefined}>
+                    Custo por uso
+                  </a>
                 </nav>
               )}
-              {aba === "guarda-roupa" && vista !== "raio-x" && (
+              {aba === "guarda-roupa" && vista !== "raio-x" && vista !== "custo-uso" && (
                 <GuardaRoupa
                   pecas={acervo.pecas}
                   abrir={setAberta}
+                  usadasHoje={acervo.usadasHoje}
+                  usar={acervo.usarHoje}
+                  avisar={avisar}
                   importar={(novas) => {
                     acervo.adicionarPecas(novas);
                     avisar(novas.length === 1 ? "Peça importada" : `${novas.length} peças importadas`);
@@ -184,6 +197,9 @@ export default function VestilleApp() {
                   conta={acervo.sessao?.user.id ?? "visitante"}
                   abrir={setAberta}
                 />
+              )}
+              {aba === "guarda-roupa" && vista === "custo-uso" && (
+                <CustoUso pecas={acervo.pecas} abrir={setAberta} usadasHoje={acervo.usadasHoje} usar={acervo.usarHoje} avisar={avisar} />
               )}
               {aba === "looks" && (
                 <nav className="subabas" aria-label="Looks">
@@ -206,6 +222,10 @@ export default function VestilleApp() {
                   pecas={acervo.pecas}
                   regras={logado ? acervo.regras : REGRAS_EXEMPLO}
                   conta={acervo.sessao?.user.id ?? "visitante"}
+                  clima={clima}
+                  usadasHoje={acervo.usadasHoje}
+                  usar={acervo.usarHoje}
+                  avisar={avisar}
                 />
               )}
               {aba === "looks" && vista !== "semana" && vista !== "mala" && (
@@ -219,6 +239,9 @@ export default function VestilleApp() {
                   salvar={acervo.salvarLook}
                   remover={acervo.removerLook}
                   avisar={avisar}
+                  clima={clima}
+                  usadasHoje={acervo.usadasHoje}
+                  usar={acervo.usarHoje}
                 />
               )}
               {aba === "adicionar" && (
@@ -284,42 +307,45 @@ export default function VestilleApp() {
         </div>
       </nav>
 
-      {aberta && (
+      {abertaAtual && (
         <DetalhePeca
-          peca={aberta}
+          peca={abertaAtual}
+          usadasHoje={acervo.usadasHoje}
+          usar={acervo.usarHoje}
+          avisar={avisar}
           fechar={() => setAberta(null)}
           verLooks={() => {
-            setFoco(aberta);
+            setFoco(abertaAtual);
             setAberta(null);
             location.hash = "looks";
           }}
           trocarFoto={async (arquivo) => {
             const { dataUrl, semFundo } = await fotoDaPeca(arquivo);
-            const nova = await acervo.trocarFoto(aberta, dataUrl);
+            const nova = await acervo.trocarFoto(abertaAtual, dataUrl);
             if (nova) {
               setAberta(nova);
               avisar(semFundo ? "Foto real aplicada" : "Foto aplicada (sem recorte de fundo)");
             }
           }}
           editar={async (dados) => {
-            const nova = await acervo.editarPeca(aberta, dados);
+            const nova = await acervo.editarPeca(abertaAtual, dados);
             if (!nova) return false;
             setAberta(nova);
             avisar("Alterações salvas");
             return true;
           }}
           remover={() => {
-            acervo.removerPeca(aberta);
+            acervo.removerPeca(abertaAtual);
             setAberta(null);
             avisar("Peça removida");
           }}
           desejar={(loja, preco) => {
-            acervo.adicionarDesejo({ ...aberta, loja, preco, nome: `${aberta.nome} (similar)` });
+            acervo.adicionarDesejo({ ...abertaAtual, loja, preco, nome: `${abertaAtual.nome} (similar)` });
             avisar("Adicionada à lista de desejos");
           }}
         />
       )}
-      {contaAberta && <Conta email={acervo.sessao?.user.email} modoInicial={modoConta} fechar={() => setContaAberta(false)} />}
+      {contaAberta && <Conta email={acervo.sessao?.user.email} modoInicial={modoConta} clima={clima} fechar={() => setContaAberta(false)} />}
       {aviso && (
         <div className="toast" role="status">
           {aviso}
@@ -348,7 +374,21 @@ function NavLink({ aba, atual, rotulo, children }: { aba: Aba; atual: Aba; rotul
 }
 
 /* ---------------- Guarda-roupa ---------------- */
-function GuardaRoupa({ pecas, abrir, importar }: { pecas: Peca[]; abrir: (p: Peca) => void; importar: (p: NovaPeca[]) => void }) {
+function GuardaRoupa({
+  pecas,
+  abrir,
+  importar,
+  usadasHoje,
+  usar,
+  avisar,
+}: {
+  pecas: Peca[];
+  abrir: (p: Peca) => void;
+  importar: (p: NovaPeca[]) => void;
+  usadasHoje: Set<string>;
+  usar: UsarHoje;
+  avisar: (m: string) => void;
+}) {
   const [filtro, setFiltro] = useState("Tudo");
   const lista = pecas.filter((p) => filtro === "Tudo" || ROTULO_CATEGORIA[p.categoria] === filtro);
   if (!pecas.length)
@@ -387,11 +427,17 @@ function GuardaRoupa({ pecas, abrir, importar }: { pecas: Peca[]; abrir: (p: Pec
       {lista.length ? (
         <div className="grid">
           {lista.map((p) => (
-            <button key={p.id} className="item" onClick={() => abrir(p)}>
-              <Thumb peca={p}>{p.status === "a caminho" && <span className="missing">a caminho</span>}</Thumb>
-              <span className="nm">{p.nome}</span>
-              <span className="meta">{p.cor}</span>
-            </button>
+            <div key={p.id} className="item-card">
+              <button className="item" onClick={() => abrir(p)}>
+                <Thumb peca={p}>{p.status === "a caminho" && <span className="missing">a caminho</span>}</Thumb>
+                <span className="nm">{p.nome}</span>
+                <span className="meta">
+                  {p.cor}
+                  {!!p.vezes_usada && ` · ${p.vezes_usada} ${p.vezes_usada === 1 ? "uso" : "usos"}`}
+                </span>
+              </button>
+              {p.status !== "a caminho" && <BotaoUseiHoje pecas={[p]} usadasHoje={usadasHoje} usar={usar} avisar={avisar} />}
+            </div>
           ))}
         </div>
       ) : (
@@ -404,6 +450,9 @@ function GuardaRoupa({ pecas, abrir, importar }: { pecas: Peca[]; abrir: (p: Pec
 /* ---------------- Detalhe ---------------- */
 function DetalhePeca({
   peca,
+  usadasHoje,
+  usar,
+  avisar,
   fechar,
   verLooks,
   remover,
@@ -412,6 +461,9 @@ function DetalhePeca({
   editar,
 }: {
   peca: Peca;
+  usadasHoje: Set<string>;
+  usar: UsarHoje;
+  avisar: (m: string) => void;
   fechar: () => void;
   verLooks: () => void;
   remover: () => void;
@@ -474,10 +526,17 @@ function DetalhePeca({
           {peca.padrao !== "liso" && ` ${peca.padrao}`} · {peca.ocasioes.join(", ")}
           {peca.status === "a caminho" && " · a caminho"}
         </p>
+        <p className="uso-peca">
+          {peca.vezes_usada ? `Usada ${peca.vezes_usada} ${peca.vezes_usada === 1 ? "vez" : "vezes"}` : "Ainda sem usos registrados"}
+          {peca.preco_pago != null && peca.preco_pago > 0
+            ? ` · paga ${formatarReais(peca.preco_pago)}${peca.vezes_usada ? ` · ${formatarReais(peca.preco_pago / peca.vezes_usada)} por uso` : ""}`
+            : " · sem preço informado"}
+        </p>
         <div className="row">
           <button className="btn" onClick={verLooks}>
             Looks com esta peça
           </button>
+          {peca.status !== "a caminho" && <BotaoUseiHoje pecas={[peca]} usadasHoje={usadasHoje} usar={usar} avisar={avisar} pequeno={false} />}
           <button
             className="btn ghost"
             onClick={() => {
@@ -556,6 +615,7 @@ function EditarPeca({
   const [subcategoria, setSubcategoria] = useState(peca.subcategoria);
   const [cor, setCor] = useState(peca.cor);
   const [ocasioes, setOcasioes] = useState(peca.ocasioes);
+  const [preco, setPreco] = useState(peca.preco_pago != null ? peca.preco_pago.toFixed(2).replace(".", ",") : "");
   const [salvando, setSalvando] = useState(false);
   // Ocasiões do app mais as que a peça já tem (texto livre de cada pessoa)
   const opcoes = [...OCASIOES, ...peca.ocasioes.filter((o) => !OCASIOES.includes(o))];
@@ -567,7 +627,15 @@ function EditarPeca({
         e.preventDefault();
         setSalvando(true);
         try {
-          await salvar({ nome: nome.trim(), categoria, tipo_slot: SLOT_DA_CATEGORIA[categoria], subcategoria: subcategoria.trim(), cor, ocasioes });
+          await salvar({
+            nome: nome.trim(),
+            categoria,
+            tipo_slot: SLOT_DA_CATEGORIA[categoria],
+            subcategoria: subcategoria.trim(),
+            cor,
+            ocasioes,
+            preco_pago: lerPreco(preco),
+          });
         } finally {
           setSalvando(false);
         }
@@ -608,6 +676,20 @@ function EditarPeca({
               <option key={k}>{k}</option>
             ))}
           </select>
+        </label>
+        <label className="f">
+          Preço pago (R$)
+          <input
+            type="text"
+            inputMode="decimal"
+            placeholder="Ex.: 89,90"
+            value={preco}
+            onChange={(e) => setPreco(e.target.value)}
+            aria-describedby="preco-ajuda"
+          />
+          <small id="preco-ajuda" className="note">
+            Opcional. Usado no custo por uso.
+          </small>
         </label>
         <fieldset className="f full ocs">
           <legend>Ocasião</legend>

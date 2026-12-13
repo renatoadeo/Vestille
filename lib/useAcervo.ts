@@ -5,6 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import { DESEJOS_EXEMPLO, nomeDaPeca, PECAS_EXEMPLO, type Desejo, type NovaPeca, type Ocasiao, type Peca, type PecaNoLook, type RegraUsuaria } from "./data";
 import { daPecaAntiga } from "./normalizar";
 import { supabase } from "./supabase";
+import { dataLocal } from "./clima";
 
 export interface LookSalvo {
   id: string;
@@ -55,7 +56,32 @@ function daLinha(x: any): Peca {
     ocasioes: (x.ocasioes ?? []) as Ocasiao[],
     status: x.status ?? "no guarda-roupa",
     observacoes: x.observacoes ?? undefined,
+    preco_pago: x.preco_pago == null ? null : Number(x.preco_pago),
+    vezes_usada: x.vezes_usada ?? 0,
   };
+}
+
+/* ---------- "Usei hoje" ---------- */
+
+const chaveUsos = (conta: string, data: string) => `vestille:usos:${conta}:${data}`;
+/** Ids das peças marcadas como usadas hoje neste aparelho: o mesmo toque não conta duas vezes no dia. */
+function lerUsosDeHoje(conta: string): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(chaveUsos(conta, dataLocal())) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+function gravarUsosDeHoje(conta: string, ids: Set<string>) {
+  try {
+    const hoje = dataLocal();
+    localStorage.setItem(chaveUsos(conta, hoje), JSON.stringify([...ids]));
+    // Limpa as marcas de dias anteriores
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(`vestille:usos:${conta}:`) && !k.endsWith(hoje)) localStorage.removeItem(k);
+    }
+  } catch {}
 }
 
 const CHAVE_LOCAL = "vestille";
@@ -103,6 +129,8 @@ export function useAcervo() {
   const [iniciado, setIniciado] = useState(false);
   const [origem, setOrigem] = useState<"local" | "nuvem" | null>(null);
   const uid = sessao?.user.id ?? null;
+  const [usadasHoje, setUsadasHoje] = useState<Set<string>>(new Set());
+  useEffect(() => setUsadasHoje(lerUsosDeHoje(uid ?? "visitante")), [uid]);
 
   // Sessão
   useEffect(() => {
@@ -241,9 +269,11 @@ export function useAcervo() {
     const nova: Peca = { ...mesclada, nome: nomeDaPeca(mesclada), foto: peca.foto, fotoPath: peca.fotoPath };
     setAcervo((a) => ({ ...a, pecas: a.pecas.map((x) => (x.id === peca.id ? nova : x)) }));
     if (!nuvem) return nova;
+    // O preço só vai junto quando mudou: edições comuns continuam funcionando mesmo antes da migração do custo por uso.
+    const preco = "preco_pago" in campos && (campos.preco_pago ?? null) !== (peca.preco_pago ?? null) ? { preco_pago: campos.preco_pago ?? null } : {};
     const { error } = await supabase
       .from("pecas")
-      .update({ ...paraLinha(nova), status: nova.status, observacoes: nova.observacoes ?? null })
+      .update({ ...paraLinha(nova), status: nova.status, observacoes: nova.observacoes ?? null, ...preco })
       .eq("id", peca.id)
       .eq("user_id", sessao!.user.id);
     if (error) {
@@ -251,6 +281,44 @@ export function useAcervo() {
       return null;
     }
     return nova;
+  };
+
+  /** "Usei hoje": soma um uso em cada peça do closet (peças da lista de desejos ficam de fora).
+      Se todas já estavam marcadas hoje, o mesmo toque desfaz. Devolve o que aconteceu, ou null se falhou. */
+  const usarHoje = async (lista: PecaNoLook[]): Promise<"registrado" | "desfeito" | null> => {
+    const conta = uid ?? "visitante";
+    const doCloset = new Set(acervo.pecas.map((p) => p.id));
+    const ids = [...new Set(lista.filter((p) => !p.falta && doCloset.has(p.id)).map((p) => p.id))];
+    if (!ids.length) return null;
+    const desfazer = ids.every((id) => usadasHoje.has(id));
+    const alvo = desfazer ? ids : ids.filter((id) => !usadasHoje.has(id));
+    const delta = desfazer ? -1 : 1;
+    const aplicar = (d: number) =>
+      setAcervo((a) => ({
+        ...a,
+        pecas: a.pecas.map((p) => (alvo.includes(p.id) ? { ...p, vezes_usada: Math.max(0, (p.vezes_usada ?? 0) + d) } : p)),
+      }));
+    const marcar = (ligar: boolean) => {
+      const nova = new Set(usadasHoje);
+      alvo.forEach((id) => (ligar ? nova.add(id) : nova.delete(id)));
+      setUsadasHoje(nova);
+      gravarUsosDeHoje(conta, nova);
+    };
+    aplicar(delta);
+    marcar(!desfazer);
+    if (nuvem) {
+      const { data, error } = await supabase.rpc("registrar_uso", { ids: alvo, delta });
+      if (error) {
+        aplicar(-delta);
+        marcar(desfazer);
+        setErro("O uso não foi registrado. Tente de novo.");
+        return null;
+      }
+      // Acerta com o número da nuvem (outro aparelho pode ter marcado também)
+      const total = new Map((data as { peca_id: string; vezes: number }[] | null)?.map((r) => [r.peca_id, r.vezes]) ?? []);
+      if (total.size) setAcervo((a) => ({ ...a, pecas: a.pecas.map((p) => (total.has(p.id) ? { ...p, vezes_usada: total.get(p.id)! } : p)) }));
+    }
+    return desfazer ? "desfeito" : "registrado";
   };
 
   const removerPeca = async (peca: Peca) => {
@@ -354,6 +422,8 @@ export function useAcervo() {
     ...acervo,
     sessao,
     pronto,
+    usadasHoje,
+    usarHoje,
     erro,
     limparErro: () => setErro(null),
     adicionarPecas,
