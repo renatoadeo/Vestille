@@ -731,3 +731,38 @@ html[data-app] .landing{visibility:hidden}
 /* Edição inline da peça (detalhe) */
 .editar-peca{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
 .editar-peca .form.compacto{margin:4px 0 18px}
+
+/* Clima real (Open-Meteo): faixa da previsão, escolha da cidade e previsão de cada dia */
+.faixa-clima{border-left:1px solid var(--accent);background:var(--alab);padding:10px 14px;margin:0 0 18px}
+.faixa-clima p{margin:0;font-size:13px}
+.faixa-clima .note{margin-top:4px}
+.faixa-clima.chuva,.faixa-clima.tempestade{border-left-color:var(--ink)}
+.escolher-cidade{background:var(--alab);padding:14px;margin:0 0 18px}
+.escolher-cidade input{width:100%}
+.cidades{list-style:none;padding:0;margin:10px 0 0;border-top:1px solid var(--line)}
+.cidades button{display:flex;align-items:baseline;gap:8px;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:var(--ink);font:inherit}
+.cidades small{font-size:11px;color:var(--muted)}
+.previsao-curta{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-ink);margin:-4px 0 10px}
+.dia.hoje .dia-nome small{color:var(--accent-ink)}
+.dia-aviso{margin:-4px 0 10px}
+.chip-previsao{font-size:9px;letter-spacing:.08em;opacity:.75}
+.conta-cidade{font-size:13px;margin:0 0 14px}
+
+/* Custo por uso e "Usei hoje" */
+.btn.usado{background:var(--alab);color:var(--accent-ink);border-color:var(--accent)}
+.btn.usado:hover{background:var(--alab);color:var(--ink)}
+.item-card{display:flex;flex-direction:column;gap:8px;min-width:0}
+.item-card>.btn.small{align-self:flex-start;padding:7px 10px;font-size:9.5px}
+.uso-peca{font-size:12px;color:var(--muted);margin:-6px 0 14px}
+.cu-linha{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.cu-linha .btn.small{flex:none;padding:7px 10px;font-size:9.5px}
+.cu-lista .cu-peca{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:10px 0;border:0;background:none;text-align:left;cursor:pointer;color:var(--ink);font:inherit}
+.cu-lista .thumb{width:48px;flex:none}
+.cu-lista .rx-nome small{text-transform:none;letter-spacing:.02em;font-size:11.5px}
+.cu-valor{font-family:var(--display);font-size:20px;font-weight:500;white-space:nowrap}
+.rx-numeros b{overflow-wrap:anywhere}
+@media (min-width:960px){.cu-lista{max-width:760px}}
+.cu-lista{list-style:none;padding:0;margin:0}
+.cu-numeros b{font-size:24px}
+.cu-lista .rx-nome small{color:var(--muted)}
+.editar-peca label.f .note,.escolher-cidade label.f{text-transform:none;letter-spacing:.02em}

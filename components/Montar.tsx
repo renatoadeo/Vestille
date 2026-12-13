@@ -6,6 +6,10 @@ import { CLIMAS, climaDoMes, explicarLook, gerarLooks, pecasDoLook, type Clima }
 import { avaliar, looksComPeca, lugarDaPeca, pecasVetadas, type Look, type LugarDoPalco, type Palco } from "@/lib/motor";
 import type { LookSalvo } from "@/lib/useAcervo";
 import { Thumb } from "./Thumb";
+import { FaixaClima } from "./Clima";
+import { BotaoUseiHoje, type UsarHoje } from "./UseiHoje";
+import { dataLocal, descreverPrevisao } from "@/lib/clima";
+import type { ClimaReal } from "@/lib/useClima";
 
 const LUGARES: { lugar: LugarDoPalco; rotulo: string }[] = [
   { lugar: "top", rotulo: "Cima ou vestido" },
@@ -35,6 +39,9 @@ export function Montar({
   salvar,
   remover,
   avisar,
+  clima,
+  usadasHoje,
+  usar,
 }: {
   pecas: Peca[];
   desejos: Desejo[];
@@ -46,7 +53,11 @@ export function Montar({
   salvar: (l: PecaNoLook[], o: Ocasiao) => void;
   remover: (id: string) => void;
   avisar: (m: string) => void;
+  clima: ClimaReal;
+  usadasHoje: Set<string>;
+  usar: UsarHoje;
 }) {
+  const uso = { usadasHoje, usar, avisar };
   const [palco, setPalco] = useState<Palco>({});
   const [ultima, setUltima] = useState<Peca | null>(null);
   const [ocasiao, setOcasiao] = useState<Ocasiao>("Trabalho");
@@ -180,6 +191,7 @@ export function Montar({
               Salvar look
             </button>
           )}
+          {veredito.estado === "ok" && sapato && <BotaoUseiHoje pecas={noPalco} {...uso} />}
           {ultima && (
             <button className="btn small ghost" onClick={() => mostrarComPeca(ultima)}>
               Looks com {ultima.nome.toLowerCase()}
@@ -204,6 +216,7 @@ export function Montar({
                 <button className="btn small" onClick={() => usarLook(l)}>
                   Usar no palco
                 </button>
+                <BotaoUseiHoje pecas={pecasDoLook(l)} {...uso} />
               </CartaoLook>
             ))}
             </div>
@@ -219,13 +232,24 @@ export function Montar({
         return <Vitrine key={titulo} titulo={titulo} lista={lista} palco={palco} vetadas={vetadas} alternar={alternar} />;
       })}
 
-      <Sugestoes pool={pool} regras={regras} ocasiao={ocasiao} setOcasiao={setOcasiao} salvar={salvar} usar={usarLook} avisar={avisar} />
+      <Sugestoes
+        pool={pool}
+        regras={regras}
+        ocasiao={ocasiao}
+        setOcasiao={setOcasiao}
+        salvar={salvar}
+        usar={usarLook}
+        avisar={avisar}
+        climaReal={clima}
+        uso={uso}
+      />
 
       <h2 className="sec">Looks salvos</h2>
       {salvos.length ? (
         <div className="lookbook">
         {salvos.map((l) => (
           <CartaoLook key={l.id} pecas={l.pecas.map((p) => ({ ...p, foto: porId.get(p.id)?.foto }))}>
+            <BotaoUseiHoje pecas={l.pecas} {...uso} />
             <button className="btn small ghost" onClick={() => remover(l.id)}>
               Remover
             </button>
@@ -308,6 +332,7 @@ function Vitrine({
 }
 
 const CHAVE_CLIMA = "vestille:clima";
+const ehClima = (v: unknown): v is Clima => v === "calor" || v === "ameno" || v === "frio";
 
 function Sugestoes({
   pool,
@@ -317,6 +342,8 @@ function Sugestoes({
   salvar,
   usar,
   avisar,
+  climaReal,
+  uso,
 }: {
   pool: PecaNoLook[];
   regras: RegraUsuaria[];
@@ -325,30 +352,41 @@ function Sugestoes({
   salvar: (l: PecaNoLook[], o: Ocasiao) => void;
   usar: (l: Look) => void;
   avisar: (m: string) => void;
+  climaReal: ClimaReal;
+  uso: { usadasHoje: Set<string>; usar: UsarHoje; avisar: (m: string) => void };
 }) {
-  const [clima, setClimaEstado] = useState<Clima>(climaDoMes);
+  const hoje = dataLocal();
+  const previsaoHoje = climaReal.previsao?.find((p) => p.data === hoje);
+  /** Escolha manual de hoje (vale só para o dia em que foi feita). Sem ela, manda a previsão real; sem previsão, o palpite pelo mês. */
+  const [manual, setManual] = useState<Clima | null>(null);
+  const clima: Clima = manual ?? previsaoHoje?.clima ?? climaDoMes();
   const [looks, setLooks] = useState<Look[]>([]);
-  // Lembra o último clima escolhido neste aparelho
   useEffect(() => {
     try {
-      const v = localStorage.getItem(CHAVE_CLIMA);
-      if (v === "calor" || v === "ameno" || v === "frio") setClimaEstado(v);
+      const v = JSON.parse(localStorage.getItem(CHAVE_CLIMA) ?? "null") as { data?: string; clima?: unknown } | null;
+      if (v?.data === hoje && ehClima(v.clima)) setManual(v.clima);
     } catch {}
-  }, []);
+  }, [hoje]);
   const setClima = (c: Clima) => {
-    setClimaEstado(c);
+    // Voltar ao clima da previsão desfaz a escolha manual
+    const novo = previsaoHoje && c === previsaoHoje.clima ? null : c;
+    setManual(novo);
     try {
-      localStorage.setItem(CHAVE_CLIMA, c);
+      if (novo) localStorage.setItem(CHAVE_CLIMA, JSON.stringify({ data: hoje, clima: novo }));
+      else localStorage.removeItem(CHAVE_CLIMA);
     } catch {}
   };
   const sortear = () => setLooks(gerarLooks(pool, ocasiao, regras, clima));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(sortear, [pool, ocasiao, regras, clima]);
   const rotuloClima = CLIMAS.find((c) => c.valor === clima)!.rotulo.toLowerCase();
+  // Quando o look segue a previsão real, a explicação cita o tempo do dia.
+  const notaDoTempo = previsaoHoje && clima === previsaoHoje.clima ? `Pensado para hoje: ${descreverPrevisao(previsaoHoje).toLowerCase()}.` : null;
 
   return (
     <section className="hoje" aria-label="O que vestir hoje?">
       <h2 className="sec">O que vestir hoje?</h2>
+      <FaixaClima clima={climaReal} data={hoje} />
       <div className="filtro-hoje">
         <div className="filtro-linha">
           <span className="filtro-rotulo">Clima</span>
@@ -356,6 +394,7 @@ function Sugestoes({
             {CLIMAS.map((c) => (
               <button key={c.valor} className="chip" aria-pressed={clima === c.valor} onClick={() => setClima(c.valor)}>
                 {c.rotulo}
+                {previsaoHoje?.clima === c.valor && <small className="chip-previsao"> · previsão</small>}
               </button>
             ))}
           </div>
@@ -378,7 +417,7 @@ function Sugestoes({
               key={pecasDoLook(l).map((p) => p.id).join("-")}
               numero={i + 1}
               pecas={pecasDoLook(l)}
-              texto={explicarLook(l)}
+              texto={notaDoTempo ? `${explicarLook(l)} ${notaDoTempo}` : explicarLook(l)}
               tags={l.ocasioes}
             >
               <button
@@ -394,6 +433,7 @@ function Sugestoes({
               <button className="btn small ghost" onClick={() => usar(l)}>
                 Usar no palco
               </button>
+              <BotaoUseiHoje pecas={pecasDoLook(l)} {...uso} />
             </CartaoLook>
           ))}
         </div>
