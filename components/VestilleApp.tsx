@@ -242,6 +242,7 @@ export default function VestilleApp() {
                   clima={clima}
                   usadasHoje={acervo.usadasHoje}
                   usar={acervo.usarHoje}
+                  sessao={acervo.sessao}
                 />
               )}
               {aba === "adicionar" && (

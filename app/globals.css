@@ -766,3 +766,14 @@ html[data-app] .landing{visibility:hidden}
 .cu-numeros b{font-size:24px}
 .cu-lista .rx-nome small{color:var(--muted)}
 .editar-peca label.f .note,.escolher-cidade label.f{text-transform:none;letter-spacing:.02em}
+
+/* Provador Virtual com foto real ("Ver em mim"): linhas de 1px, cantos retos, sem enfeite */
+.foto-base{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+.foto-base .note{margin:0}
+.ver-em-mim{flex-basis:100%;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.ver-em-mim .row{margin-top:10px}
+.previa{margin:0;border:1px solid var(--line);background:var(--card)}
+.previa img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+.previa figcaption{padding:10px 12px;border-top:1px solid var(--line);font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
+.previa.carregando{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;background:var(--alab)}
+.previa.carregando span{font-family:var(--display);font-style:italic;font-size:18px;animation:p 1.6s ease-in-out infinite}
