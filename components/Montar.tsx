@@ -10,6 +10,8 @@ import { FaixaClima } from "./Clima";
 import { BotaoUseiHoje, type UsarHoje } from "./UseiHoje";
 import { dataLocal, descreverPrevisao } from "@/lib/clima";
 import type { ClimaReal } from "@/lib/useClima";
+import type { Session } from "@supabase/supabase-js";
+import { BotaoFotoBase, useProvadorFoto, VerEmMim, type Provador } from "./ProvadorFoto";
 
 const LUGARES: { lugar: LugarDoPalco; rotulo: string }[] = [
   { lugar: "top", rotulo: "Cima ou vestido" },
@@ -42,6 +44,7 @@ export function Montar({
   clima,
   usadasHoje,
   usar,
+  sessao,
 }: {
   pecas: Peca[];
   desejos: Desejo[];
@@ -56,8 +59,11 @@ export function Montar({
   clima: ClimaReal;
   usadasHoje: Set<string>;
   usar: UsarHoje;
+  /** Conta logada: liga o Provador Virtual com foto real. */
+  sessao?: Session | null;
 }) {
   const uso = { usadasHoje, usar, avisar };
+  const provador = useProvadorFoto(sessao, avisar);
   const [palco, setPalco] = useState<Palco>({});
   const [ultima, setUltima] = useState<Peca | null>(null);
   const [ocasiao, setOcasiao] = useState<Ocasiao>("Trabalho");
@@ -112,6 +118,7 @@ export function Montar({
     <>
       <h1>Monte seu look</h1>
       <p className="lead">Toque nas peças para montar. O sapato indicado aparece junto; a bolsa é por sua conta.</p>
+      {provador && <BotaoFotoBase provador={provador} />}
 
       <div className="estudio">
         <div className="palco" aria-label="Palco do look">
@@ -203,6 +210,7 @@ export function Montar({
             </button>
           )}
         </div>
+        {provador && veredito.estado === "ok" && sapato && <VerEmMim provador={provador} pecas={noPalco} avisar={avisar} />}
       </div>
       </div>
 
@@ -242,6 +250,7 @@ export function Montar({
         avisar={avisar}
         climaReal={clima}
         uso={uso}
+        provador={provador}
       />
 
       <h2 className="sec">Looks salvos</h2>
@@ -344,6 +353,7 @@ function Sugestoes({
   avisar,
   climaReal,
   uso,
+  provador,
 }: {
   pool: PecaNoLook[];
   regras: RegraUsuaria[];
@@ -354,6 +364,7 @@ function Sugestoes({
   avisar: (m: string) => void;
   climaReal: ClimaReal;
   uso: { usadasHoje: Set<string>; usar: UsarHoje; avisar: (m: string) => void };
+  provador: Provador | null;
 }) {
   const hoje = dataLocal();
   const previsaoHoje = climaReal.previsao?.find((p) => p.data === hoje);
@@ -434,6 +445,7 @@ function Sugestoes({
                 Usar no palco
               </button>
               <BotaoUseiHoje pecas={pecasDoLook(l)} {...uso} />
+              {provador && <VerEmMim provador={provador} pecas={pecasDoLook(l)} avisar={avisar} />}
             </CartaoLook>
           ))}
         </div>
