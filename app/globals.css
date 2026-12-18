@@ -481,13 +481,16 @@ h1{font-size:30px;font-weight:500;text-transform:uppercase;letter-spacing:.09em;
 .btn.ghost.inverso:hover{border-color:var(--ivory);background:transparent}
 
 /* Rodapé */
-.l-rodape{padding:48px var(--gut) calc(40px + env(safe-area-inset-bottom,0px));display:grid;gap:26px;justify-items:center;text-align:center;border-top:1px solid var(--line)}
+.l-rodape{padding:48px var(--gut) calc(80px + env(safe-area-inset-bottom,0px));display:grid;gap:26px;justify-items:center;text-align:center;border-top:1px solid var(--line)}
 .l-rodape-marca{display:flex;flex-direction:column;align-items:center;gap:8px}
 .l-rodape-marca p{margin:0;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent-ink)}
 .l-rodape nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:24px}
 .l-assinatura{margin:0;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .l-assinatura a{color:var(--accent-ink);text-decoration:none;border-bottom:1px solid currentColor}
-.l-copy{margin:0;font-size:11px;color:var(--muted)}
+.l-copy{margin:0;font-size:11px;line-height:1.7;color:var(--muted)}
+.l-copy a,.l-legal a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.l-copy a:hover,.l-legal a:hover{border-bottom-color:var(--ink)}
+.l-legal{margin:0;font-size:12px;line-height:1.7;color:var(--muted)}
 
 @media (min-width:720px){
   .landing .so-largo{display:inline-block}
@@ -499,7 +502,8 @@ h1{font-size:30px;font-weight:500;text-transform:uppercase;letter-spacing:.09em;
   .l-rodape{grid-template-columns:1fr auto;justify-items:start;text-align:left;padding-left:max(40px,var(--gut));padding-right:max(40px,var(--gut))}
   .l-rodape-marca{align-items:flex-start}
   .l-rodape nav{justify-content:flex-end;justify-self:end}
-  .l-assinatura,.l-copy{grid-column:1/-1}
+  .l-rodape{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+  .l-assinatura,.l-copy,.l-legal{grid-column:1/-1}
 }
 @media (min-width:960px){
   .landing{--gut:48px}
@@ -590,7 +594,7 @@ html[data-app] .landing{visibility:hidden}
 /* Rodapé: guias e selo da marca mãe */
 .l-rodape-guias{display:flex;flex-direction:column;align-items:center;gap:0}
 .l-rodape-guias .l-sobre{margin:0 0 10px}
-.l-rodape-guias ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.l-rodape-guias ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .l-rodape-guias a{text-transform:none;letter-spacing:0;font-size:13.5px;color:var(--ink);text-decoration:none;border-bottom:1px solid transparent}
 .l-rodape-guias a:hover{border-bottom-color:var(--ink)}
 .l-selo{display:inline-flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);padding:10px 18px;text-decoration:none;color:var(--ink);transition:border-color .2s}

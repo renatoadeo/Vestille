@@ -1,7 +1,11 @@
-/* Rodapé institucional da página inicial e dos guias: marca, links, guias de estilo e o selo da marca mãe.
+/* Rodapé institucional da página inicial, dos guias e das páginas legais: marca, links, guias de estilo,
+   links jurídicos e a identificação da empresa.
    `nav` recebe os links próprios de cada página (na inicial são botões que rolam a tela ou abrem o acesso). */
 import { GUIAS } from "@/lib/dicas";
 import { Logo } from "./Thumb";
+
+/** Contato: a página de contato da Mercadoria Livre (o Vestille não tem canal próprio). */
+export const CONTATO_URL = "https://mercadorialivre.com.br/#contato";
 
 export function Rodape({ nav }: { nav?: React.ReactNode }) {
   return (
@@ -28,13 +32,18 @@ export function Rodape({ nav }: { nav?: React.ReactNode }) {
           ))}
         </ul>
       </nav>
-      <a className="l-selo" href="https://mercadorialivre.com.br" target="_blank" rel="noopener">
-        <span>Um produto</span>
-        <b>Mercadoria Livre</b>
-      </a>
+      <p className="l-legal">
+        <a href="/termos">Termos de Uso</a> · <a href="/privacidade">Política de Privacidade</a> ·{" "}
+        <a href={CONTATO_URL} target="_blank" rel="noopener">
+          Contato
+        </a>
+      </p>
       <p className="l-copy">
-        © {new Date().getFullYear()} MERCADORIA LIVRE TECNOLOGIA E SERVICOS DIGITAIS LTDA · CNPJ 70.757.974/0001-08 · Presidente
-        Prudente/SP. Todos os direitos reservados.
+        © 2026 Vestille · Um produto{" "}
+        <a href="https://mercadorialivre.com.br" target="_blank" rel="noopener">
+          Mercadoria Livre
+        </a>{" "}
+        · CNPJ 70.757.974/0001-08 · Presidente Prudente/SP
       </p>
     </footer>
   );
