@@ -17,6 +17,12 @@ export function Rodape({ nav }: { nav?: React.ReactNode }) {
         <a className="l-link" href="/dicas">
           Dicas de estilo
         </a>
+        <a className="l-link" href="/termos">
+          Termos de Uso
+        </a>
+        <a className="l-link" href="/privacidade">
+          Privacidade
+        </a>
       </nav>
       <nav className="l-rodape-guias" aria-label="Guias de estilo">
         <p className="l-sobre">Guias</p>
@@ -32,10 +38,7 @@ export function Rodape({ nav }: { nav?: React.ReactNode }) {
         <span>Um produto</span>
         <b>Mercadoria Livre</b>
       </a>
-      <p className="l-copy">
-        © {new Date().getFullYear()} MERCADORIA LIVRE TECNOLOGIA E SERVICOS DIGITAIS LTDA · CNPJ 70.757.974/0001-08 · Presidente
-        Prudente/SP. Todos os direitos reservados.
-      </p>
+      <p className="l-copy">© 2026 Mercadoria Livre · CNPJ 70.757.974/0001-08</p>
     </footer>
   );
 }
