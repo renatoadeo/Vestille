@@ -7,7 +7,14 @@ export const DESCRICAO_HOME =
   "Monte looks com as roupas que você já tem. O Vestille organiza seu guarda-roupa virtual, cataloga as peças com IA e sugere combinações para o seu dia, o clima e a ocasião. Grátis.";
 export const IMAGEM_OG = { url: "/og-vestille.jpg", width: 1200, height: 630, alt: "Vestille: guarda-roupa virtual e criador de looks com IA" };
 
-export const MARCA_MAE = { "@type": "Organization", name: "Mercadoria Livre", url: "https://mercadorialivre.com.br" } as const;
+export const MARCA_MAE = {
+  "@type": "Organization",
+  name: "Mercadoria Livre",
+  legalName: "MERCADORIA LIVRE TECNOLOGIA E SERVICOS DIGITAIS LTDA",
+  taxID: "70.757.974/0001-08",
+  url: "https://mercadorialivre.com.br",
+  address: { "@type": "PostalAddress", addressLocality: "Presidente Prudente", addressRegion: "SP", addressCountry: "BR" },
+} as const;
 
 export const FAQ: { pergunta: string; resposta: string }[] = [
   {

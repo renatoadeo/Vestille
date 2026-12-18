@@ -32,7 +32,10 @@ export function Rodape({ nav }: { nav?: React.ReactNode }) {
         <span>Um produto</span>
         <b>Mercadoria Livre</b>
       </a>
-      <p className="l-copy">© {new Date().getFullYear()} Mercadoria Livre. Todos os direitos reservados.</p>
+      <p className="l-copy">
+        © {new Date().getFullYear()} MERCADORIA LIVRE TECNOLOGIA E SERVICOS DIGITAIS LTDA · CNPJ 70.757.974/0001-08 · Presidente
+        Prudente/SP. Todos os direitos reservados.
+      </p>
     </footer>
   );
 }
