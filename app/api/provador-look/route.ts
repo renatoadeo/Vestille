@@ -6,7 +6,7 @@
    A resposta traz uma URL assinada (o bucket é privado: foto de corpo é dado sensível). */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
-import { assinaturaDe, pastaProvador, type PecaProvador } from "@/lib/provadorFoto";
+import { assinaturaDe, GERACAO_IMAGEM_ATIVA, pastaProvador, type PecaProvador } from "@/lib/provadorFoto";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -124,6 +124,9 @@ export async function POST(req: Request) {
     const url = await urlAssinada(sb, salva.imagem_url);
     if (url) return json({ imagem: url, assinatura, cache: true });
   }
+
+  // Custo zero: sem prévia salva, não chama a geração de imagem
+  if (!GERACAO_IMAGEM_ATIVA) return json({ erro: "O Provador Virtual está pausado. Só aparecem as prévias já salvas." }, 503);
 
   const chave = process.env.GEMINI_API_KEY;
   if (!chave) return json({ erro: "O Provador Virtual ainda não foi ativado." }, 503);

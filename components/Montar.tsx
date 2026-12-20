@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OCASIOES, type Desejo, type Ocasiao, type Peca, type PecaNoLook, type RegraUsuaria } from "@/lib/data";
 import { CLIMAS, climaDoMes, explicarLook, gerarLooks, pecasDoLook, type Clima } from "@/lib/looks";
-import { avaliar, looksComPeca, lugarDaPeca, pecasVetadas, type Look, type LugarDoPalco, type Palco } from "@/lib/motor";
+import { avaliar, bolsaAposentada, looksComPeca, looksComPecas, lugarDaPeca, pecasVetadas, type Look, type LugarDoPalco, type Palco } from "@/lib/motor";
+import { assinaturaDe, GERACAO_IMAGEM_ATIVA } from "@/lib/provadorFoto";
 import type { LookSalvo } from "@/lib/useAcervo";
 import { Thumb } from "./Thumb";
 import { FaixaClima } from "./Clima";
@@ -26,10 +27,35 @@ const VITRINES: { titulo: string; filtro: (p: Peca) => boolean }[] = [
   { titulo: "Partes de baixo", filtro: (p) => p.tipo_slot === "bot" },
   { titulo: "Blazers", filtro: (p) => p.tipo_slot === "bl" },
   { titulo: "Sapatos", filtro: (p) => p.tipo_slot === "shoe" },
-  { titulo: "Bolsas", filtro: (p) => p.tipo_slot === "bag" },
+  { titulo: "Bolsas", filtro: (p) => p.tipo_slot === "bag" && !bolsaAposentada(p) },
 ];
 
 const palcoDoLook = (l: Look): Palco => ({ ...l.palco });
+
+/** Foto real já salva da combinação (com ou sem a bolsa), sem gerar nada. */
+function fotoSalva(provador: Provador | null, pecas: PecaNoLook[]): string | undefined {
+  if (!provador) return undefined;
+  const ids = pecas.map((p) => p.id);
+  const semBolsa = pecas.filter((p) => p.tipo_slot !== "bag").map((p) => p.id);
+  return provador.previas.get(assinaturaDe(ids)) ?? provador.previas.get(assinaturaDe(semBolsa));
+}
+
+/** Prévia do look: com a geração desligada, mostra só a foto já salva no acervo. */
+function Previa({ provador, pecas, avisar }: { provador: Provador | null; pecas: PecaNoLook[]; avisar: (m: string) => void }) {
+  if (!provador) return null;
+  if (GERACAO_IMAGEM_ATIVA) return <VerEmMim provador={provador} pecas={pecas} avisar={avisar} />;
+  const foto = fotoSalva(provador, pecas);
+  if (!foto) return null;
+  return (
+    <div className="ver-em-mim">
+      <figure className="previa">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={foto} alt={`Sua foto com ${pecas.map((p) => p.nome).join(", ")}`} />
+        <figcaption>Foto salva · Provador Virtual</figcaption>
+      </figure>
+    </div>
+  );
+}
 
 export function Montar({
   pecas,
@@ -68,12 +94,23 @@ export function Montar({
   const [ultima, setUltima] = useState<Peca | null>(null);
   const [ocasiao, setOcasiao] = useState<Ocasiao>("Trabalho");
   const [comPeca, setComPeca] = useState<Look[] | null>(null);
+  /** Peças usadas no último "Looks com": uma ou várias. */
+  const [base, setBase] = useState<Peca[]>([]);
   const porId = useMemo(() => new Map(pecas.map((p) => [p.id, p])), [pecas]);
   const pool = useMemo<PecaNoLook[]>(() => [...pecas, ...desejos.map((d) => ({ ...d, falta: true }))], [pecas, desejos]);
 
+  const temFoto = (l: Look) => !!fotoSalva(provador, pecasDoLook(l));
   const mostrarComPeca = (p: Peca) => {
     setUltima(p);
-    setComPeca(looksComPeca(p, pecas, regras));
+    setBase([p]);
+    const looks = looksComPeca(p, pecas, regras, 24);
+    setComPeca([...looks.filter(temFoto), ...looks.filter((l) => !temFoto(l))].slice(0, 8));
+  };
+  /** "Looks com estas peças": 2 ou mais peças do palco ao mesmo tempo, as com foto salva primeiro. */
+  const mostrarComPecas = (escolhidas: Peca[]) => {
+    if (escolhidas.length < 2) return escolhidas[0] && mostrarComPeca(escolhidas[0]);
+    setBase(escolhidas);
+    setComPeca(looksComPecas(escolhidas, pecas, regras, 8, temFoto));
   };
 
   // Chegou do guarda-roupa com uma peça escolhida
@@ -113,12 +150,14 @@ export function Montar({
   const sugerido = !palco.shoe && veredito.estado === "ok" ? veredito.sapatos[0] : undefined;
   const sapato = palco.shoe ?? sugerido;
   const noPalco = [palco.top, palco.bot, palco.bl, sapato, palco.bag].filter(Boolean) as Peca[];
+  const escolhidas = [palco.top, palco.bot, palco.bl, palco.shoe, palco.bag].filter(Boolean) as Peca[];
+  const nomeBase = base.length > 1 ? "estas peças" : base[0]?.nome.toLowerCase() ?? "";
 
   return (
     <>
       <h1>Monte seu look</h1>
       <p className="lead">Toque nas peças para montar. O sapato indicado aparece junto; a bolsa é por sua conta.</p>
-      {provador && <BotaoFotoBase provador={provador} />}
+      {provador && GERACAO_IMAGEM_ATIVA && <BotaoFotoBase provador={provador} />}
 
       <div className="estudio">
         <div className="palco" aria-label="Palco do look">
@@ -199,10 +238,16 @@ export function Montar({
             </button>
           )}
           {veredito.estado === "ok" && sapato && <BotaoUseiHoje pecas={noPalco} {...uso} />}
-          {ultima && (
-            <button className="btn small ghost" onClick={() => mostrarComPeca(ultima)}>
-              Looks com {ultima.nome.toLowerCase()}
+          {escolhidas.length >= 2 ? (
+            <button className="btn small ghost" onClick={() => mostrarComPecas(escolhidas)}>
+              Looks com estas {escolhidas.length} peças
             </button>
+          ) : (
+            ultima && (
+              <button className="btn small ghost" onClick={() => mostrarComPeca(ultima)}>
+                Looks com {ultima.nome.toLowerCase()}
+              </button>
+            )
           )}
           {!!noPalco.length && (
             <button className="btn small ghost" onClick={() => setPalco({})}>
@@ -210,13 +255,13 @@ export function Montar({
             </button>
           )}
         </div>
-        {provador && veredito.estado === "ok" && sapato && <VerEmMim provador={provador} pecas={noPalco} avisar={avisar} />}
+        {veredito.estado === "ok" && sapato && <Previa provador={provador} pecas={noPalco} avisar={avisar} />}
       </div>
       </div>
 
-      {comPeca && ultima && (
-        <section aria-label={`Looks com ${ultima.nome}`}>
-          <h2 className="sec">Looks com {ultima.nome.toLowerCase()}</h2>
+      {comPeca && !!base.length && (
+        <section aria-label={`Looks com ${nomeBase}`}>
+          <h2 className="sec">Looks com {nomeBase}</h2>
           {comPeca.length ? (
             <div className="lookbook">
             {comPeca.map((l) => (
@@ -225,11 +270,12 @@ export function Montar({
                   Usar no palco
                 </button>
                 <BotaoUseiHoje pecas={pecasDoLook(l)} {...uso} />
+                <Previa provador={provador} pecas={pecasDoLook(l)} avisar={avisar} />
               </CartaoLook>
             ))}
             </div>
           ) : (
-            <p className="note">Ainda não há looks válidos com essa peça. Adicione mais roupas ou um sapato que combine.</p>
+            <p className="note">Ainda não há looks válidos com {base.length > 1 ? "essas peças juntas" : "essa peça"}. Adicione mais roupas ou um sapato que combine.</p>
           )}
         </section>
       )}
@@ -445,7 +491,7 @@ function Sugestoes({
                 Usar no palco
               </button>
               <BotaoUseiHoje pecas={pecasDoLook(l)} {...uso} />
-              {provador && <VerEmMim provador={provador} pecas={pecasDoLook(l)} avisar={avisar} />}
+              <Previa provador={provador} pecas={pecasDoLook(l)} avisar={avisar} />
             </CartaoLook>
           ))}
         </div>
