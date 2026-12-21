@@ -1,5 +1,5 @@
 {
- "origem": "Catálogo real anonimizado (81 peças, 32 looks curados) usado só para validar o motor.",
+ "origem": "Catálogo real anonimizado (81 peças, 32 looks curados) usado só para validar o motor, mais as peças do pacote da Lígia de 19/12/2026 (bolsas, slingbacks café e off-white, vestidos azul liso e listrado, jeans marrom barrel).",
  "pecas": [
   {
    "id": "top-preta",
@@ -1379,6 +1379,200 @@
    "estacao": "todas",
    "ocasioes": [
     "Dia a dia",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "vest-azul-liso",
+   "nome": "Vestido azul liso",
+   "categoria": "vestido",
+   "tipo_slot": "dress",
+   "subcategoria": "vestido",
+   "cor": "azul",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "vest-listrado",
+   "nome": "Vestido listrado",
+   "categoria": "vestido",
+   "tipo_slot": "dress",
+   "subcategoria": "vestido",
+   "cor": "branco",
+   "padrao": "listrado",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bot-barrel-marrom",
+   "nome": "Jeans marrom barrel",
+   "categoria": "parte de baixo",
+   "tipo_slot": "bot",
+   "subcategoria": "calça jeans barrel",
+   "cor": "marrom",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-slingback-cafe",
+   "nome": "Scarpin slingback café",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "scarpin slingback salto bloco baixo",
+   "cor": "marrom",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "sap-slingback-offwhite",
+   "nome": "Scarpin slingback off-white",
+   "categoria": "sapato",
+   "tipo_slot": "shoe",
+   "subcategoria": "scarpin slingback salto bloco baixo",
+   "cor": "off-white",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Reunião executiva",
+    "Trabalho",
+    "Igreja",
+    "Evento",
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bag-bege",
+   "nome": "Bolsa bege estruturada",
+   "categoria": "bolsa",
+   "tipo_slot": "bag",
+   "subcategoria": "bolsa estruturada taupe",
+   "cor": "bege",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Reunião executiva",
+    "Igreja",
+    "Evento"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bag-tote-preta",
+   "nome": "Tote preta lisa",
+   "categoria": "bolsa",
+   "tipo_slot": "bag",
+   "subcategoria": "bolsa tote",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho",
+    "Reunião executiva",
+    "Igreja",
+    "Evento",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bag-crossbody-preta",
+   "nome": "Crossbody preta",
+   "categoria": "bolsa",
+   "tipo_slot": "bag",
+   "subcategoria": "bolsa crossbody",
+   "cor": "preto",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Passeio",
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bag-hobo",
+   "nome": "Hobo marrom-chocolate",
+   "categoria": "bolsa",
+   "tipo_slot": "bag",
+   "subcategoria": "bolsa hobo",
+   "cor": "marrom",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Dia a dia"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bag-tote-monograma",
+   "nome": "Tote monograma",
+   "categoria": "bolsa",
+   "tipo_slot": "bag",
+   "subcategoria": "bolsa tote monograma",
+   "cor": "marrom",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Trabalho"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bag-crossbody-monograma",
+   "nome": "Crossbody monograma",
+   "categoria": "bolsa",
+   "tipo_slot": "bag",
+   "subcategoria": "bolsa crossbody monograma",
+   "cor": "marrom",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
+    "Passeio"
+   ],
+   "status": "no guarda-roupa"
+  },
+  {
+   "id": "bag-mochila",
+   "nome": "Mochila bege",
+   "categoria": "bolsa",
+   "tipo_slot": "bag",
+   "subcategoria": "mochila",
+   "cor": "bege",
+   "padrao": "liso",
+   "estacao": "todas",
+   "ocasioes": [
     "Passeio"
    ],
    "status": "no guarda-roupa"

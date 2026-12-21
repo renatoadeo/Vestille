@@ -37,7 +37,11 @@ export const estampada = (p?: Peca | null) => !!p && p.padrao !== "liso";
 export const eLegging = (p?: Peca | null) => /legging/.test(sub(p));
 export const eUniforme = (p?: Peca | null) => !!p && /polo|uniforme/.test(sub(p));
 export const eSaia = (p?: Peca | null) => !!p && p.tipo_slot === "bot" && /saia/.test(sub(p));
-export const eJeans = (p?: Peca | null) => /jeans/.test(sub(p));
+/** Jeans marrom barrel conta como jeans: trabalho casual, dia a dia e passeio, nunca igreja. */
+export const eBarrel = (p?: Peca | null) => !!p && (p.id === "bot-barrel-marrom" || (p.tipo_slot === "bot" && /barrel/.test(sub(p))));
+export const eJeans = (p?: Peca | null) => /jeans/.test(sub(p)) || eBarrel(p);
+/** Calça (não saia): jeans, alfaiataria, barrel, legging, pantalona. */
+export const eCalca = (p?: Peca | null) => !!p && p.tipo_slot === "bot" && !eSaia(p);
 export const eAlfaiataria = (p?: Peca | null) =>
   !!p && (eVestido(p) || /alfaiataria|social|pregas|pantalona|saia lapis/.test(sub(p)) || (p.tipo_slot === "bot" && /^calca$/.test(sem(p.subcategoria))));
 export const sapatoFechado = (p?: Peca | null) => /scarpin|slingback|mocassim|sapatilha|bota|coturno|oxford|loafer|tenis/.test(sub(p));
@@ -83,6 +87,35 @@ const tom = (p?: Peca | null) => (p ? (CORES[p.cor]?.tom ?? "medio") : "medio");
 const cinzaQualquer = (p?: Peca | null) => ["cinza", "cinza-escuro"].includes(familia(p));
 const rosado = (p?: Peca | null) => ["rosa", "pink", "vermelho"].includes(p?.cor ?? "");
 
+/* ---------------- Peças-chave do pacote da Lígia (19/12/2026) ----------------
+   Reconhecidas pelo id do catálogo ou pelos atributos, para valer também nas peças cadastradas no app. */
+
+const ePreto = (p?: Peca | null) => !!p && p.cor === "preto";
+const eCafe = (p?: Peca | null) => !!p && (["marrom", "caramelo"].includes(familia(p)) || /cafe/.test(sub(p)));
+/** Vestido azul liso. */
+export const eVestAzulLiso = (p?: Peca | null) =>
+  !!p && (p.id === "vest-azul-liso" || (eVestido(p) && familia(p) === "azul" && p.padrao === "liso"));
+/** Vestido listrado. */
+export const eVestListrado = (p?: Peca | null) => !!p && (p.id === "vest-listrado" || (eVestido(p) && p.padrao === "listrado"));
+/** Blazer príncipe-de-gales café (xadrez marrom). */
+const eBlazerPrincipeCafe = (p?: Peca | null) =>
+  !!p && p.tipo_slot === "bl" && (/principe/.test(sub(p)) || p.padrao === "xadrez") && eCafe(p);
+const eSaiaPiedDePouleCinza = (p?: Peca | null) => eSaia(p) && /pied|pdp/.test(sub(p) + p!.id) && cinzaQualquer(p);
+
+/* Sapatos prioritários: confortáveis, de salto bloco baixo ou baixo. */
+const eSlingback = (s?: Peca | null) => /slingback/.test(sub(s)) && !/sapatilha/.test(sub(s));
+export const eSlingbackCafe = (s?: Peca | null) => eSlingback(s) && (/cafe/.test(sub(s)) || s!.cor === "marrom");
+export const eSlingbackOffWhite = (s?: Peca | null) => eSlingback(s) && (/off.?white/.test(sub(s)) || ["off-white", "creme", "branco"].includes(s!.cor));
+export const eSlingbackPretoBaixo = (s?: Peca | null) => eSlingback(s) && s!.cor === "preto" && /baixo|bloco/.test(sub(s));
+const confortavel = (s?: Peca | null) => /salto baixo|salto bloco|bloco|baixo|sapatilha|rasteira|tenis|mocassim/.test(sub(s));
+
+/** Roupas do look só em preto liso. */
+const pretoTotal = (l: Palco) => roupas(l).length > 0 && roupas(l).every((p) => ePreto(p) && !estampada(p));
+/** Look claro ou de tons quentes (creme, bege, caramelo, marrom, bordô, vinho...). */
+const claroOuQuente = (l: Palco) => roupas(l).some((p) => (["claro", "caramelo", "marrom", "vermelho", "dourado"].includes(familia(p)) && !eJeans(p)) || eBarrel(p));
+/** Pede o café: marrom, caramelo, cetim, poá ou barrel. */
+const pedeCafe = (l: Palco) => roupas(l).some((p) => eCafe(p) || /cetim/.test(sub(p)) || p.padrao === "poá" || eBarrel(p));
+
 /* ---------------- Regras universais ---------------- */
 
 /** Cada regra devolve um motivo curto quando veta, ou null. A primeira que vetar explica o "Evite". */
@@ -96,6 +129,7 @@ export const REGRAS_UNIVERSAIS: Regra[] = [
   (l) => {
     const est = roupas(l).filter(estampada);
     if (est.length < 2) return null;
+    if (eSaia(l.bot) && estampada(l.bot) && estampada(l.bl)) return "Saia estampada com blazer estampado: use um blazer liso.";
     if (eSaia(l.bot) && estampada(l.bot) && estampada(l.top)) return "Saia estampada pede blusa lisa.";
     if (estampada(l.bl)) return `${est.find((p) => p !== l.bl)!.nome} com blazer ${l.bl!.padrao} mistura duas estampas. Use um blazer liso.`;
     return "Duas estampas no mesmo look competem. Deixe só uma.";
@@ -105,6 +139,9 @@ export const REGRAS_UNIVERSAIS: Regra[] = [
   (l) => (eUniforme(l.top) && l.bl ? "Polo de uniforme não pede blazer; use só com calça." : null),
   (l) => (eUniforme(l.top) && eSaia(l.bot) ? "Polo de uniforme pede calça, não saia." : null),
   (l) => (eLegging(l.bot) && (l.bl || eUniforme(l.top)) ? "Legging não combina com blazer nem com uniforme." : null),
+  (l) => (eVestListrado(l.top) && l.bl && (estampada(l.bl) || !["preto", "cinza"].includes(familia(l.bl))) ? "Vestido listrado pede blazer liso cinza ou preto." : null),
+  (l) => (eCalca(l.bot) && (familia(l.bot) === "marrom" || l.bot!.cor === "marrom") && eBlazerPrincipeCafe(l.bl) ? "Calça marrom com blazer príncipe-de-gales café pesa o look. Use outro blazer." : null),
+  (l) => (eSaiaPiedDePouleCinza(l.bot) && l.bl && cinzaQualquer(l.bl) ? "Saia pied-de-poule cinza com blazer cinza some no tom. Use o blazer preto." : null),
 
   // Tom e contraste
   (l) =>
@@ -115,14 +152,10 @@ export const REGRAS_UNIVERSAIS: Regra[] = [
     l.bl && l.bot && familia(l.bl) === familia(l.bot) && !["preto", "claro"].includes(familia(l.bl))
       ? `Blazer e ${eSaia(l.bot) ? "saia" : "calça"} no mesmo tom parecem a mesma cor e perdem o efeito.`
       : null,
-  (l) => (l.bl && cinzaQualquer(l.bl) && cinzaQualquer(l.bot) ? "Blazer cinza com peça de baixo cinza fica tom sobre tom." : null),
+  (l) => (l.bl && cinzaQualquer(l.bl) && [l.top, l.bot].some(cinzaQualquer) ? "Blazer cinza com grafite, chumbo ou cinza fica tom sobre tom." : null),
   (l) =>
     l.top && l.bot && familia(l.top) === familia(l.bot) && !["preto", "claro", "cinza"].includes(familia(l.top))
       ? "Peça de cima e de baixo no mesmo tom ficam pesadas. Troque uma delas."
-      : null,
-  (l) =>
-    l.bl && l.top && l.bot && [l.top, l.bot, l.bl].every((p) => p.cor === "preto" && !estampada(p))
-      ? "Tudo preto sem cor perde o efeito. Use uma blusa de cor."
       : null,
   (l) =>
     l.bl && l.top && l.bot && [l.top, l.bot, l.bl].every((p) => tom(p) === "claro")
@@ -137,7 +170,14 @@ export const REGRAS_UNIVERSAIS: Regra[] = [
 
 /** Regras que envolvem o sapato (usadas ao validar e ao sugerir sapatos). */
 export const REGRAS_SAPATO: Regra[] = [
-  (l) => (l.shoe && eLegging(l.bot) && !sapatoCasual(l.shoe) && !/sapatilha/.test(sub(l.shoe)) ? "Legging pede tênis, rasteira ou sapatilha." : null),
+  (l) => (l.shoe && eLegging(l.bot) && !/tenis/.test(sub(l.shoe)) ? "Legging pede tênis (All Star ou Fila)." : null),
+  (l) => (l.shoe && pretoTotal(l) && ePreto(l.shoe) && (!l.bag || ePreto(l.bag)) ? "Tudo preto sem ponto de cor perde o efeito. Traga uma peça de cor." : null),
+  (l) =>
+    l.shoe &&
+    eSlingbackOffWhite(l.shoe) &&
+    (pretoTotal(l) || eUniforme(l.top) || eLegging(l.bot) || eJeans(l.bot) || (eVestido(l.top) && ePreto(l.top) && /midi/.test(sub(l.top))))
+      ? "O slingback off-white não vai com preto total, polo, legging, jeans ou vestido midi preto."
+      : null,
   (l) => (l.shoe && l.bl && /tenis/.test(sub(l.shoe)) ? "Blazer com tênis de corrida não combina; use um sapato fechado." : null),
   (l) => (l.shoe && roupas(l).some((p) => p.estacao === "frio") && l.shoe.estacao === "calor" ? "Peça de frio com sandália ou rasteira não combina." : null),
   (l) => (l.shoe && l.shoe.estacao === "frio" && roupas(l).some((p) => p.estacao === "calor") ? "Bota com peça de calor não combina." : null),
@@ -208,7 +248,9 @@ export function ocasioesDoLook(l: Palco, regras: RegraUsuaria[] = [], comSapato 
   if (!rs.length) return [];
   const candidatas = [...new Set(rs.flatMap((p) => [...p.ocasioes, ...Object.keys(VIZINHAS)]))];
   let oc = candidatas.filter((o) => rs.every((p) => aceita(p, o)));
-  if (eLegging(l.bot)) oc = oc.filter((o) => CASUAIS.includes(o));
+  if (eLegging(l.bot)) oc = oc.filter((o) => o === "Passeio"); // legging: só passeio
+  if (eBarrel(l.bot)) oc = oc.filter((o) => ["Trabalho", "Dia a dia", "Passeio"].includes(o)); // barrel = jeans casual
+  if (eCalca(l.bot)) oc = oc.filter((o) => o !== "Igreja"); // igreja: sempre saia ou vestido
   if (!eUniforme(l.top)) oc = oc.filter((o) => o !== "Uniforme");
   return oc.filter((o) => !vetoPessoal(l, o, regras, comSapato));
 }
@@ -231,8 +273,49 @@ function pontuarSapato(l: Palco, s: Peca, ocasiao?: Ocasiao): number {
   if (ocasiao && CASUAIS.includes(ocasiao) && (sapatoCasual(s) || /rasteira|sapatilha|mocassim/.test(sub(s)))) pts += 1;
   if (ocasiao && !CASUAIS.includes(ocasiao) && sapatoCasual(s)) pts -= 3;
   if (familia(l.bot) === "claro" && /bicolor|nude/.test(sub(s) + s.cor)) pts += 2;
+  // Pacote da Lígia: prioridade aos confortáveis de salto bloco baixo ou baixo
+  if (confortavel(s)) pts += 1;
+  if (eSlingbackCafe(s)) pts += (claroOuQuente(l) ? 5 : 0) + (pedeCafe(l) ? 4 : 0);
+  if (eSlingbackOffWhite(s) && claroOuQuente(l)) pts += 4;
+  if (eSlingbackPretoBaixo(s)) pts += claroOuQuente(l) && !roupas(l).some(ePreto) ? 1 : 4;
+  // Peças com sapato definido
+  if (eVestAzulLiso(l.top))
+    pts += /sapatilha/.test(sub(s)) && familia(s) === "caramelo" ? 20 : (/sandalia/.test(sub(s)) && s.cor === "nude") || /mule/.test(sub(s)) ? 12 : 0;
+  if (eVestListrado(l.top)) pts += /sandalia/.test(sub(s)) && s.cor === "prata" ? 20 : /sandalia/.test(sub(s)) && s.cor === "nude" ? 12 : 0;
   if (s.status === "a caminho") pts -= 1;
   return pts;
+}
+
+/* ---------------- Bolsa ---------------- */
+
+/** Bolsas que saíram do acervo (hobo marrom-chocolate, monogramas e mochila): não são mais sugeridas nem mostradas. */
+export const bolsaAposentada = (p?: Peca | null) => !!p && p.tipo_slot === "bag" && /hobo|monograma|mochila/.test(sub(p));
+const eBolsaBege = (b: Peca) => /estruturada|taupe/.test(sub(b)) || ["bege", "nude"].includes(b.cor);
+const eTotePreta = (b: Peca) => ePreto(b) && /tote/.test(sub(b));
+const eCrossbodyPreta = (b: Peca) => ePreto(b) && /crossbody|transversal/.test(sub(b));
+
+function pontuarBolsa(l: Palco, b: Peca, ocasiao?: Ocasiao): number {
+  const rs = roupas(l);
+  const casual = eLegging(l.bot) || eJeans(l.bot) || ocasiao === "Passeio";
+  const escuro = rs.some((p) => ["preto", "cinza", "cinza-escuro"].includes(familia(p)) || ["bordô", "vinho", "branco"].includes(p.cor));
+  const quenteOuMarinho = rs.some((p) => (["caramelo", "marrom", "marinho", "dourado"].includes(familia(p)) || ["bege", "creme", "nude"].includes(p.cor)) && !eJeans(p));
+  const formal = ["Trabalho", "Reunião executiva", "Igreja"].includes(ocasiao ?? "");
+  if (eCrossbodyPreta(b)) return casual ? 10 : -10;
+  if (casual) return -5;
+  let pts = 0;
+  if (eBolsaBege(b)) pts += (formal ? 3 : 0) + (quenteOuMarinho ? 4 : 0);
+  if (eTotePreta(b)) pts += (escuro ? 4 : 0) + (pretoTotal(l) ? 2 : 0) + (eSaia(l.bot) && /lapis/.test(sub(l.bot)) && l.bl ? 2 : 0) + (eUniforme(l.top) && ePreto(l.top) ? 3 : 0);
+  return pts;
+}
+
+/** A bolsa que melhor fecha o look (entre as que seguem no acervo), ou undefined. */
+export function sugerirBolsa(l: Palco, pecas: Peca[], ocasiao?: Ocasiao): Peca | undefined {
+  const melhor = pecas
+    .filter((p) => p.tipo_slot === "bag" && !bolsaAposentada(p))
+    .map((b) => ({ b, pts: pontuarBolsa(l, b, ocasiao) }))
+    .filter((x) => x.pts > 0)
+    .sort((a, b) => b.pts - a.pts || a.b.nome.localeCompare(b.b.nome))[0];
+  return melhor?.b;
 }
 
 /** Sapatos que funcionam com o look (o primeiro é o principal). */
@@ -303,24 +386,38 @@ export function* combinacoes(pecas: Peca[]): Generator<Palco> {
   for (const top of de("dress")) for (const bl of blazers) yield { top, bot: null, bl };
 }
 
-/** Looks válidos já com sapato. Sem sapato no guarda-roupa, o look não é sugerido. */
-export function looksValidos(pecas: Peca[], regras: RegraUsuaria[] = [], filtro?: { ocasiao?: Ocasiao; com?: Peca }): Look[] {
+/** Filtro de looks: ocasião e uma ou mais peças que precisam estar no look ("Looks com esta peça"). */
+export interface FiltroLooks {
+  ocasiao?: Ocasiao;
+  com?: Peca;
+  /** Várias peças escolhidas ao mesmo tempo (uma por lugar do palco). */
+  comTodas?: Peca[];
+}
+
+/** Looks válidos já com sapato (e bolsa, quando alguma do acervo fecha o look). Sem sapato no guarda-roupa, o look não é sugerido. */
+export function looksValidos(pecas: Peca[], regras: RegraUsuaria[] = [], filtro?: FiltroLooks): Look[] {
   const out: Look[] = [];
+  const fixas = [...(filtro?.com ? [filtro.com] : []), ...(filtro?.comTodas ?? [])];
+  const roupaFixa = fixas.filter((p) => !["shoe", "bag"].includes(p.tipo_slot));
+  const sapatoFixo = fixas.find((p) => p.tipo_slot === "shoe");
+  const bolsaFixa = fixas.find((p) => p.tipo_slot === "bag");
   for (const c of combinacoes(pecas)) {
-    if (filtro?.com && filtro.com.tipo_slot !== "shoe" && ![c.top, c.bot, c.bl].some((p) => p?.id === filtro.com!.id)) continue;
+    if (roupaFixa.some((f) => ![c.top, c.bot, c.bl].some((p) => p?.id === f.id))) continue;
     if (REGRAS_UNIVERSAIS.some((r) => r(c))) continue;
     const oc = ocasioesDoLook(c, regras, false);
     if (!oc.length || (filtro?.ocasiao && !oc.includes(filtro.ocasiao))) continue;
     const alvo = filtro?.ocasiao ?? oc[0];
     let shoe: Peca | undefined;
-    if (filtro?.com?.tipo_slot === "shoe") {
-      const s = filtro.com;
+    if (sapatoFixo) {
+      const s = sapatoFixo;
       const ok = !REGRAS_SAPATO.some((r) => r({ ...c, shoe: s })) && !notaSapato({ ...c, shoe: s }, oc) && (!s.ocasioes.length || oc.some((o) => aceita(s, o)));
       if (!ok) continue;
       shoe = s;
     } else shoe = sugerirSapatos(c, pecas, regras, alvo, 1)[0];
     if (!shoe) continue;
-    const palco = { ...c, shoe };
+    const bag = bolsaFixa ?? sugerirBolsa({ ...c, shoe }, pecas, alvo);
+    const palco: Palco = { ...c, shoe, ...(bag ? { bag } : {}) };
+    if (REGRAS_SAPATO.some((r) => r(palco))) continue;
     const finais = oc.filter((o) => !vetoPessoal(palco, o, regras) && (!shoe!.ocasioes.length || aceita(shoe!, o)));
     if (!finais.length) continue;
     out.push({ palco, ocasioes: finais, motivo: dica(palco, finais) });
@@ -331,6 +428,20 @@ export function looksValidos(pecas: Peca[], regras: RegraUsuaria[] = [], filtro?
 /** "Looks com esta peça": até `limite` looks variados, já com sapato e ocasiões. */
 export function looksComPeca(peca: Peca, pecas: Peca[], regras: RegraUsuaria[] = [], limite = 8, ocasiao?: Ocasiao): Look[] {
   return variar(looksValidos(pecas, regras, { com: peca, ocasiao }), limite);
+}
+
+/** "Looks com estas peças": todas as escolhidas ao mesmo tempo (2 ou mais). `temFoto` põe na frente os looks com foto real salva. */
+export function looksComPecas(
+  escolhidas: Peca[],
+  pecas: Peca[],
+  regras: RegraUsuaria[] = [],
+  limite = 8,
+  temFoto?: (l: Look) => boolean,
+): Look[] {
+  const todos = looksValidos(pecas, regras, { comTodas: escolhidas });
+  if (!temFoto) return variar(todos, limite);
+  const comFoto = todos.filter(temFoto);
+  return [...comFoto, ...variar(todos.filter((l) => !temFoto(l)), Math.max(0, limite - comFoto.length))].slice(0, Math.max(limite, comFoto.length));
 }
 
 /** Escolhe looks diferentes entre si: evita repetir a mesma peça muitas vezes. */
