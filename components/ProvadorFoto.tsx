@@ -10,6 +10,8 @@ import { assinaturaDe, pastaProvador } from "@/lib/provadorFoto";
 import type { PecaNoLook } from "@/lib/data";
 
 const VALIDADE = 60 * 60 * 24;
+/** Geração de prévias novas pausada por ora: mostra só a foto base e as prévias já salvas. Religar com NEXT_PUBLIC_PROVADOR_GERAR=1. */
+const GERAR = process.env.NEXT_PUBLIC_PROVADOR_GERAR === "1";
 
 export interface Provador {
   sessao: Session;
@@ -172,6 +174,7 @@ export function VerEmMim({ provador, pecas, avisar }: { provador: Provador; peca
     }
   };
 
+  if (!GERAR && !previa) return null;
   return (
     <div className="ver-em-mim">
       {previa && !gerando && (
@@ -187,7 +190,7 @@ export function VerEmMim({ provador, pecas, avisar }: { provador: Provador; peca
         </div>
       )}
       {erro && !gerando && <p className="note">{erro}</p>}
-      <div className="row">
+      {GERAR && <div className="row">
         {previa ? (
           <button type="button" className="btn small ghost" disabled={gerando} onClick={() => gerar(true)}>
             Gerar novamente
@@ -197,8 +200,8 @@ export function VerEmMim({ provador, pecas, avisar }: { provador: Provador; peca
             Ver em mim
           </button>
         )}
-      </div>
-      {!provador.temFoto && !previa && <p className="note">Primeiro envie sua foto base de corpo inteiro.</p>}
+      </div>}
+      {GERAR && !provador.temFoto && !previa && <p className="note">Primeiro envie sua foto base de corpo inteiro.</p>}
     </div>
   );
 }
