@@ -128,6 +128,8 @@ export async function POST(req: Request) {
   // Custo zero: sem prévia salva, não chama a geração de imagem
   if (!GERACAO_IMAGEM_ATIVA) return json({ erro: "O Provador Virtual está pausado. Só aparecem as prévias já salvas." }, 503);
 
+  // Geração nova desligada por ora (decisão do Renato, 21/12): só devolve prévias já salvas. Religar com PROVADOR_GERAR=1.
+  if (process.env.PROVADOR_GERAR !== "1") return json({ erro: "Novas prévias estão pausadas por enquanto.", pausado: true }, 503);
   const chave = process.env.GEMINI_API_KEY;
   if (!chave) return json({ erro: "O Provador Virtual ainda não foi ativado." }, 503);
 
