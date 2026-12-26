@@ -9,9 +9,11 @@ npm install
 npm run dev
 ```
 
+Testes: `npm run validar` (motor de regras) e `npm run validar:recorte` (recorte de fotos). Identidade, convenções, armadilhas e pendências: `CLAUDE.md`.
+
 ## Modelo de dados
 
-Cada peça tem atributos estruturados (`lib/data.ts`): categoria, `tipo_slot` (top, dress, bot, bl, shoe), subcategoria, cor, padrão, estação, ocasiões e status (`no guarda-roupa` ou `a caminho`). Regras personalizadas ficam na tabela `user_rules`. As migrações do banco estão em `supabase/migrations/`.
+Cada peça tem atributos estruturados (`lib/data.ts`): categoria, `tipo_slot` (top, dress, bot, bl, shoe, bag), subcategoria, cor, padrão, estação, ocasiões e status (`no guarda-roupa` ou `a caminho`). No Supabase, com RLS por conta: `pecas`, `desejos`, `looks` (salvos), `perfis` (cidade) e `user_rules` (regras pessoais). As migrações estão em `supabase/migrations/`, menos o esquema inicial, criado direto no Supabase.
 
 `lib/normalizar.ts` converte textos livres (planilhas, IA, dados antigos do aparelho) para esse vocabulário.
 
@@ -35,10 +37,11 @@ O planejador semanal e o "O que vestir hoje?" usam a previsão da [Open-Meteo](h
 
 Cada peça pode ter `preco_pago` e `vezes_usada`. O botão "Usei hoje" (no card da peça, no detalhe, nos looks gerados, nos salvos e no dia de hoje do planejador) soma um uso pela função `registrar_uso` do banco; tocar de novo no mesmo dia desfaz. A aba Closet > Custo por uso (`lib/custoUso.ts`) ordena as peças mais amortizadas e as encalhadas (nunca usadas, ou acima do dobro da média por uso).
 
-## Próximos passos
+## Outros recursos
 
-- Motor de regras generalizado (regras universais + `user_rules`), validado com os 32 looks do protótipo.
-- Palco do look com 4 slots, "Looks com esta peça" e peças vetadas esmaecidas.
-- Cadastro por foto/print com IA.
+- **Desejos** (`components/Desejos.tsx`, `lib/provador.ts`): analisa uma compra contra o closet, a partir de print, link ou descrição.
+- **Afiliados** (`lib/afiliados.ts`): põe o código de afiliado nos links de Mercado Livre, Shein e Shopee.
+- **Métricas** (`GET /api/admin/metrics`): dados para o painel da Mercadoria Livre, com o cabeçalho `x-admin-key`.
+- **Keep-alive** (`.github/workflows/supabase-keepalive.yml`): chama `/api/health` a cada 3 dias para o Supabase gratuito não pausar.
 
 Vestille — Um produto [Mercadoria Livre](https://mercadorialivre.com.br).
