@@ -53,6 +53,6 @@ PWA de guarda-roupa digital e montagem de looks. No ar em https://vestille.com.b
 
 ## Pausado ou pendente (não tratar como pronto)
 
-- PAUSADO: geração de imagem do Provador Virtual ("VER EM MIM"), por custo. `GERACAO_IMAGEM_ATIVA = false` em `lib/provadorFoto.ts`. Só religar a pedido do Renato.
+- PAUSADO: geração de imagem do Provador Virtual ("VER EM MIM"), por custo. São duas travas: `GERACAO_IMAGEM_ATIVA = false` em `lib/provadorFoto.ts` e as variáveis `PROVADOR_GERAR` e `NEXT_PUBLIC_PROVADOR_GERAR`, que precisam valer `1`. Só religar a pedido do Renato.
 - PENDENTE (conferido em 26/12/2026): `20261215160000_provador_foto_real.sql` não foi aplicada; `provador_modelos` e `looks_provador_fotos` não existem no banco.
 - PENDENTE: remetente `noreply@vestille.com.br`. Hoje os e-mails saem de `nao-responda@vestille.com.br`.
